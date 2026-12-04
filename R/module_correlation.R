@@ -18,7 +18,7 @@
 #' heatmap.  Useful as a quality check on module coherence and for spotting
 #' sub-programmes hiding inside a module.
 #'
-#' Large modules are subsampled to `max_genes` features, because a correlation
+#' All features are used by default; set `max_genes` to cap large modules, because a correlation
 #' heatmap of several thousand genes is neither legible nor quick to render.
 #' `select = "top"` keeps the strongest-signal features (largest max |z|), which
 #' is usually what you want; `select = "random"` gives an unbiased view of the
@@ -27,7 +27,9 @@
 #' @param obj a "longi" object from [longitudinal_cluster()].
 #' @param clusters character vector of module names to draw (default: all).
 #' @param method correlation method, "pearson" (default) or "spearman".
-#' @param max_genes maximum features per module; larger modules are subsampled.
+#' @param max_genes maximum features per module (default Inf: use all); larger
+#'   modules are subsampled.
+#' @param label_top_n number of strongest features labelled when names are shown.
 #' @param select how to subsample: "top" (strongest signal) or "random".
 #' @param cluster_genes if TRUE (default), order genes within the heatmap by
 #'   hierarchical clustering on correlation distance, revealing sub-blocks.

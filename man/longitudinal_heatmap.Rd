@@ -16,10 +16,10 @@ longitudinal_heatmap(obj, annotation_cols = NULL, annotation_colors = NULL,
   row_title_fontsize = 10, column_name_fontsize = 9,
   annotation_name_fontsize = 9, legend_fontsize = 9,
   title_fontsize = 11, show_column_names = TRUE,
+  column_labels = c("time", "sample"),
   show_stability = FALSE, file = NULL,
   width = 5, height = 6.5, title = NULL, enrichment = NULL,
-  enrichment_top_n = 3, enrichment_padj = 0.05, enrichment_fontsize = 9,
-  column_labels = c("time", "sample"))
+  enrichment_top_n = 3, enrichment_padj = 0.05, enrichment_fontsize = 9)
 
 resolve_labels(obj, features = NULL, top_n = 0, rank_table = NULL,
   id_field = "ID", value_field = "value", bigger_is_better = TRUE)

@@ -94,7 +94,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li><a href="../formats.html">Input and output formats</a></li>
 <li><a href="../qa.html">Common Q &amp; A</a></li>
 <li><a href="../vignettes.html">Vignettes</a></li>
-<li class="open"><a href="../reference/index.html">Function reference</a><ul><li><a href="../reference/choose_k.html">choose_k</a></li><li><a href="../reference/cluster_stability.html">cluster_stability</a></li><li><a href="../reference/dual_heatmap.html">dual_heatmap</a></li><li><a href="../reference/heatmap_example.html">heatmap_example</a></li><li><a href="../reference/load_real_timecourse_example.html">load_real_timecourse_example</a></li><li class="current"><a href="../reference/longitudinal_cluster.html">longitudinal_cluster</a><ul><li><a href="#description">Description</a></li><li><a href="#usage">Usage</a></li><li><a href="#arguments">Arguments</a></li><li><a href="#details">Details</a></li><li><a href="#value">Value</a></li><li><a href="#see-also">See Also</a></li><li><a href="#examples">Examples</a></li></ul></li><li><a href="../reference/longitudinal_heatmap.html">longitudinal_heatmap</a></li><li><a href="../reference/module_correlation_heatmap.html">module_correlation_heatmap</a></li><li><a href="../reference/module_enrichment.html">module_enrichment</a></li><li><a href="../reference/ModuleViz-package.html">ModuleViz-package</a></li><li><a href="../reference/multi_cluster.html">multi_cluster</a></li><li><a href="../reference/multi_heatmap.html">multi_heatmap</a></li><li><a href="../reference/multi_lineplot.html">multi_lineplot</a></li><li><a href="../reference/pattern_lineplot.html">pattern_lineplot</a></li><li><a href="../reference/pseudobulk_cells.html">pseudobulk_cells</a></li><li><a href="../reference/run_longitudinal.html">run_longitudinal</a></li><li><a href="../reference/select_variable_features.html">select_variable_features</a></li><li><a href="../reference/simulate_single_cell_example.html">simulate_single_cell_example</a></li><li><a href="../reference/write_memberships.html">write_memberships</a></li></ul></li>
+<li class="open"><a href="../reference/index.html">Function reference</a><ul><li><a href="../reference/choose_k.html">choose_k</a></li><li><a href="../reference/cluster_stability.html">cluster_stability</a></li><li><a href="../reference/dual_heatmap.html">dual_heatmap</a></li><li><a href="../reference/heatmap_example.html">heatmap_example</a></li><li><a href="../reference/load_real_timecourse_example.html">load_real_timecourse_example</a></li><li class="current"><a href="../reference/longitudinal_cluster.html">longitudinal_cluster</a><ul><li><a href="#description">Description</a></li><li><a href="#usage">Usage</a></li><li><a href="#arguments">Arguments</a></li><li><a href="#details">Details</a></li><li><a href="#value">Value</a></li><li><a href="#see-also">See Also</a></li><li><a href="#examples">Examples</a></li></ul></li><li><a href="../reference/longitudinal_heatmap.html">longitudinal_heatmap</a></li><li><a href="../reference/module_correlation_heatmap.html">module_correlation_heatmap</a></li><li><a href="../reference/module_enrichment.html">module_enrichment</a></li><li><a href="../reference/ModuleViz-package.html">ModuleViz-package</a></li><li><a href="../reference/multi_cluster.html">multi_cluster</a></li><li><a href="../reference/multi_heatmap.html">multi_heatmap</a></li><li><a href="../reference/multi_lineplot.html">multi_lineplot</a></li><li><a href="../reference/multi_overview.html">multi_overview</a></li><li><a href="../reference/pattern_lineplot.html">pattern_lineplot</a></li><li><a href="../reference/pseudobulk_cells.html">pseudobulk_cells</a></li><li><a href="../reference/run_longitudinal.html">run_longitudinal</a></li><li><a href="../reference/select_variable_features.html">select_variable_features</a></li><li><a href="../reference/simulate_single_cell_example.html">simulate_single_cell_example</a></li><li><a href="../reference/write_memberships.html">write_memberships</a></li></ul></li>
 <li><a href="../changelog.html">Release notes</a></li></ul>
   </div>
 </nav>
@@ -204,7 +204,10 @@ global random-number stream; <code>NULL</code> uses the current RNG state.
 <code>nstart</code> applies to k-means, <code>hclust_method</code> to hierarchical
 clustering, and <code>dist_method</code> (<code>"euclidean"</code>, <code>"correlation"</code>,
 or any <code>dist</code> method) to hierarchical, PAM, and fuzzy
-clustering.</p>
+clustering. k-means is always Euclidean and CLARA accepts only
+<code>"euclidean"</code> or <code>"manhattan"</code>; any other value there raises a
+warning, Euclidean distance is used, and the distance actually used is the one
+stored in <code>params$dist_method</code>.</p>
 </td></tr>
 <tr><td><code id="stability">stability</code>, <code id="n_resample">n_resample</code>, <code id="subsample_frac">subsample_frac</code></td>
 <td>
@@ -238,12 +241,18 @@ features than k-means, but needs a full distance matrix.</p>
 <dt><code>"clara"</code></dt><dd><p>PAM on repeated sub-samples; scales to tens of thousands
 of features.</p>
 </dd>
-<dt><code>"fuzzy"</code></dt><dd><p>Fuzzy c-means (<code>fanny</code>). Features
+<dt><code>"fuzzy"</code></dt><dd><p>Fuzzy clustering (FANNY, <code>fanny</code>). Features
 are assigned to their strongest module and the membership table gains a
 <code>Membership</code> column (0-1) showing how firmly each feature belongs there.</p>
 </dd>
 </dl>
 
+<p>Modules are numbered by the time point at which their centroid peaks
+(<code>Cluster1</code> earliest); modules peaking at the same time point are ordered
+rising before falling. With <code>group_col</code>, the peak is read from time-point
+means pooled over the groups (and over layers in
+<code>multi_cluster(cluster_by = "joint")</code>).
+</p>
 
 
 <h2 id="value">Value</h2>
@@ -268,7 +277,7 @@ obj &lt;- longitudinal_cluster(heatmap_example$mat, heatmap_example$meta,
 obj
 head(obj$membership)
 
-## another algorithm: fuzzy c-means adds a membership score
+## another algorithm: fuzzy clustering (FANNY) adds a membership score
 fz &lt;- longitudinal_cluster(heatmap_example$mat, heatmap_example$meta,
                            time_col = "TimeHr", group_col = "Condition",
                            k = 4, method = "fuzzy", stability = FALSE)

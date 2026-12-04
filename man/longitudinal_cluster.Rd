@@ -50,7 +50,10 @@ global random-number stream; \code{NULL} uses the current RNG state.
 \code{nstart} applies to k-means, \code{hclust_method} to hierarchical
 clustering, and \code{dist_method} (\code{"euclidean"}, \code{"correlation"},
 or any \code{\link[stats]{dist}} method) to hierarchical, PAM, and fuzzy
-clustering.}
+clustering. k-means is always Euclidean and CLARA accepts only
+\code{"euclidean"} or \code{"manhattan"}; any other value there raises a
+warning, Euclidean distance is used, and the distance actually used is the one
+stored in \code{params$dist_method}.}
 \item{stability, n_resample, subsample_frac}{Cluster stability controls.}
 \item{grp}{Column grouping vector for \code{collapse_columns()}.}
 \item{group_levels}{Optional output group order.}
@@ -65,10 +68,15 @@ The clustering algorithms differ in what they assume and how they scale:
 features than k-means, but needs a full distance matrix.}
 \item{\code{"clara"}}{PAM on repeated sub-samples; scales to tens of thousands
 of features.}
-\item{\code{"fuzzy"}}{Fuzzy c-means (\code{\link[cluster]{fanny}}). Features
+\item{\code{"fuzzy"}}{Fuzzy clustering (FANNY, \code{\link[cluster]{fanny}}). Features
 are assigned to their strongest module and the membership table gains a
 \code{Membership} column (0-1) showing how firmly each feature belongs there.}
 }
+Modules are numbered by the time point at which their centroid peaks
+(\code{Cluster1} earliest); modules peaking at the same time point are ordered
+rising before falling. With \code{group_col}, the peak is read from time-point
+means pooled over the groups (and over layers in
+\code{multi_cluster(cluster_by = "joint")}).
 }
 \value{
 A \code{longi} object containing ordered z-scores, cluster labels, membership
@@ -84,7 +92,7 @@ obj <- longitudinal_cluster(heatmap_example$mat, heatmap_example$meta,
 obj
 head(obj$membership)
 
-## another algorithm: fuzzy c-means adds a membership score
+## another algorithm: fuzzy clustering (FANNY) adds a membership score
 fz <- longitudinal_cluster(heatmap_example$mat, heatmap_example$meta,
                            time_col = "TimeHr", group_col = "Condition",
                            k = 4, method = "fuzzy", stability = FALSE)

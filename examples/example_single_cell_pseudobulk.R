@@ -9,6 +9,8 @@
 ## object holding raw counts.
 ## =============================================================================
 
+## draw nothing to the default device (no stray Rplots.pdf in the package root)
+if (!interactive()) grDevices::pdf(NULL)
 library(ModuleViz)
 
 out_dir <- file.path("examples", "outputs", "single_cell_pseudobulk")

@@ -35,6 +35,8 @@ available_real_timecourse_datasets <- function() {
 #' @param min_week for sorghum, minimum week retained. The default removes week 2
 #'   because it is control-only in the common tutorial subset.
 #' @param log_transform if TRUE, use log2(x + 1) before feature selection.
+#'   Applies to the sorghum RNA-seq counts only; the influenza microarray
+#'   values are already on a log2 scale and are returned as they are.
 #' @return list with `mat`, `meta`, `sample_col`, `time_col`, `group_col`,
 #'   `source`, and `citation_hint`.
 load_real_timecourse_example <- function(dataset = c("sorghum_leaf", "sorghum_root",
@@ -110,7 +112,9 @@ load_real_timecourse_example <- function(dataset = c("sorghum_leaf", "sorghum_ro
   meta <- meta[match(keep_samples, SampleID)]
   mat <- mat[, keep_samples, drop = FALSE]
 
-  if (log_transform) {
+  ## The microarray intensities are already log2 (and include small negative
+  ## values), so a second log would distort them and turn some into NaN.
+  if (log_transform && dataset != "influenza_mouse") {
     mat <- log2(mat + 1)
   }
   mat <- .keep_most_variable_features(mat, top_n_features)

@@ -7,6 +7,8 @@
 ## ModuleViz workflow.
 ## =============================================================================
 
+## draw nothing to the default device (no stray Rplots.pdf in the package root)
+if (!interactive()) grDevices::pdf(NULL)
 library(ModuleViz)
 
 if (!requireNamespace("timecoursedata", quietly = TRUE)) {

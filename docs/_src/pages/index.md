@@ -115,6 +115,7 @@ exported functions are:
 | [`multi_cluster()`](reference/multi_cluster.html) | Align any number of omics layers by gene and cluster them. |
 | [`multi_heatmap()`](reference/multi_heatmap.html) | Draw one heatmap panel per layer in a shared row order. |
 | [`multi_lineplot()`](reference/multi_lineplot.html) | Plot each module's trajectory in every layer. |
+| [`multi_overview()`](reference/multi_overview.html) | Layer heatmaps and module trajectories in one figure. |
 | [`dual_heatmap()`](functions.html#dual_heatmap) | Two-layer shortcut, for example RNA beside ATAC. |
 | [`module_enrichment()`](reference/module_enrichment.html) | Test modules for gene-set over-representation. |
 | [`enrichment_dotplot()`](reference/module_enrichment.html) | Show enrichment results as a dot plot. |

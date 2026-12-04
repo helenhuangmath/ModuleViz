@@ -4,6 +4,6 @@ bibentry(
   title = "ModuleViz: an R package for temporal module discovery and visualization in longitudinal omics data",
   author = person("Hua", "Huang"),
   year = "2026",
-  note = "R package version 1.0.0",
+  note = paste("R package version", meta$Version),
   url = "https://github.com/helenhuangmath/ModuleViz"
 )

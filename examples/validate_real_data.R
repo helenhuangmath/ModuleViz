@@ -22,6 +22,8 @@
 
 suppressMessages(library(ModuleViz))
 suppressMessages(library(data.table))
+## draw nothing to the default device (no stray Rplots.pdf in the package root)
+if (!interactive()) grDevices::pdf(NULL)
 
 out_dir   <- file.path("examples", "outputs", "validation")
 cache_dir <- file.path("examples", "outputs", "geo_cache")
@@ -450,7 +452,7 @@ chk("summary and heatmap agree on module size",
               as.numeric(cor_summary$N)))
 
 ## The per-module file-naming path (one file per module rather than one
-## multi-page PDF).  Cluster6 already has a page in 06_module_correlation_all.pdf,
+## multi-page PDF).  The exhaustion module already has a page in 06_module_correlation_all.pdf,
 ## so this is checked in a temp directory rather than kept as a duplicate.
 cor_png <- file.path(tempdir(), "corr.png")
 tex_mod <- module_of["Pdcd1"]

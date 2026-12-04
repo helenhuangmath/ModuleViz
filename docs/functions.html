@@ -97,6 +97,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li><a href="#module_correlation_heatmap"><code>module_correlation_heatmap()</code></a></li>
 <li><a href="#dual_heatmap"><code>dual_heatmap()</code></a></li>
 <li><a href="#multi_cluster-multi_heatmap-multi_lineplot"><code>multi_cluster()</code>, <code>multi_heatmap()</code>, <code>multi_lineplot()</code></a></li>
+<li><a href="#multi_overview"><code>multi_overview()</code></a></li>
 <li><a href="#write_memberships"><code>write_memberships()</code></a></li>
 <li><a href="#module_enrichment-and-enrichment_dotplot"><code>module_enrichment()</code> and <code>enrichment_dotplot()</code></a></li>
 <li><a href="#pseudobulk_cells"><code>pseudobulk_cells()</code></a></li>
@@ -189,11 +190,11 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 </tr>
 <tr>
 <td><code>"fuzzy"</code></td>
-<td>Fuzzy c-means; adds a <code>Membership</code> score (0-1) per feature.</td>
+<td>Fuzzy clustering (FANNY, <code>cluster::fanny</code>); adds a <code>Membership</code> score (0-1) per feature.</td>
 </tr>
 </tbody>
 </table>
-<p>Set <code>dist_method = "correlation"</code> when trajectory shape is more important than amplitude. <code>time_col</code> may be numeric, a factor (level order), or character (order of first appearance). A <code>SummarizedExperiment</code> can be passed instead of <code>mat</code> and <code>meta</code>; its <code>colData</code> is used as the sample metadata.</p>
+<p>Set <code>dist_method = "correlation"</code> (honoured by <code>"hierarchical"</code>, <code>"pam"</code> and <code>"fuzzy"</code>; k-means is always Euclidean and CLARA takes <code>"euclidean"</code> or <code>"manhattan"</code>, with a warning otherwise) when trajectory shape is more important than amplitude. <code>time_col</code> may be numeric, a factor (level order), or character (order of first appearance). A <code>SummarizedExperiment</code> can be passed instead of <code>mat</code> and <code>meta</code>; its <code>colData</code> is used as the sample metadata.</p>
 <h2 id="cluster_stability"><code>cluster_stability()</code></h2>
 <p><code>cluster_stability()</code> estimates how reproducible each module is by subsampling features, reclustering, and calculating the best Jaccard overlap with the original module.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>stab <span class="ot">&lt;-</span> <span class="fu">cluster_stability</span>(</span>
@@ -299,50 +300,59 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="fu">multi_lineplot</span>(res, <span class="at">file =</span> <span class="st">&quot;multi_lineplot.pdf&quot;</span>)</span></code></pre></div>
 <p>Each layer can be a <code>longi</code> object or a raw matrix. Raw matrices take their sample metadata from <code>meta</code>, either one shared table or a named list with one table per layer. See <a href="multiomics.html">Multi-Omics Analysis</a> for the resulting figures. <code>multi_lineplot()</code> stacks the modules in one column and separates groups by line type; use <code>ncol</code> for a grid of modules or <code>split_groups = TRUE</code> for one column of panels per group.</p>
 <p><code>cluster_by</code> names the layer that defines the modules. With <code>cluster_by = "joint"</code>, the per-gene profiles of every layer are concatenated and clustered together, so a module groups genes whose expression and chromatin trajectories agree. By default the first layer's row IDs are used as gene symbols and the other layers take the text after the last underscore (<code>peak12_Pdcd1</code> maps to <code>Pdcd1</code>). Use <code>gene_of</code> to override this. <code>gene_set = "intersect"</code> keeps genes present in every layer, and <code>gene_set = "reference"</code> keeps all genes of the reference layer, drawing missing layers in grey.</p>
+<h2 id="multi_overview"><code>multi_overview()</code></h2>
+<p><code>multi_overview()</code> puts the layer heatmaps and the module trajectories on one page: one heatmap panel per layer with the columns split by time point or condition, one line panel per module with the mean z-score of every layer, and a single legend row. It takes the same input as <code>multi_heatmap()</code>.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">multi_overview</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    res,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">label_features =</span> <span class="fu">c</span>(<span class="st">&quot;Gene001&quot;</span>, <span class="st">&quot;Gene031&quot;</span>),</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">time_title =</span> <span class="st">&quot;Hour&quot;</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">file =</span> <span class="st">&quot;multi_overview.png&quot;</span>, <span class="at">width =</span> <span class="fl">9.6</span>, <span class="at">height =</span> <span class="fl">6.9</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>The defaults (16 pt text on a 9.6 x 6.9 inch page) suit a slide or a full-width figure; lower <code>fontsize</code> together with <code>width</code> and <code>height</code> for a smaller one. <code>lighten</code> mixes the palettes with white (0 keeps them unchanged), <code>layer_colors</code> sets the line colours, and the plotted module means are returned in <code>$trend</code>. See <a href="cd8.html">Published Data Example</a> for the result on real data.</p>
 <h2 id="write_memberships"><code>write_memberships()</code></h2>
 <p><code>write_memberships()</code> exports module assignments and, by default, module centroids and stability estimates.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_memberships</span>(obj, <span class="at">prefix =</span> <span class="st">&quot;moduleviz&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_memberships</span>(obj, <span class="at">prefix =</span> <span class="st">&quot;moduleviz&quot;</span>)</span></code></pre></div>
 <p>The exported membership table can be used with any downstream gene set, pathway, or motif enrichment tool; <code>module_enrichment()</code> covers the common over-representation case directly.</p>
 <h2 id="module_enrichment-and-enrichment_dotplot"><code>module_enrichment()</code> and <code>enrichment_dotplot()</code></h2>
 <p><code>module_enrichment()</code> tests every module for over-representation of gene sets with a hypergeometric test. Gene sets are supplied as a named list, a two-column data frame (term, gene), or a GMT file, so any collection works for any organism.</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>gene_sets <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">Early_response =</span> <span class="fu">rownames</span>(mat)[<span class="dv">1</span><span class="sc">:</span><span class="dv">15</span>],</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">Mid_response   =</span> <span class="fu">rownames</span>(mat)[<span class="dv">16</span><span class="sc">:</span><span class="dv">30</span>],</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Late_response  =</span> <span class="fu">rownames</span>(mat)[<span class="dv">31</span><span class="sc">:</span><span class="dv">45</span>]</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>enr <span class="ot">&lt;-</span> <span class="fu">module_enrichment</span>(obj, gene_sets, <span class="at">min_size =</span> <span class="dv">3</span>)</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="co"># top terms printed beside each module</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="fu">longitudinal_heatmap</span>(obj, <span class="at">enrichment =</span> enr, <span class="at">enrichment_top_n =</span> <span class="dv">3</span>)</span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="co"># or as a dot plot</span></span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="fu">enrichment_dotplot</span>(enr)</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>gene_sets <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">Early_response =</span> <span class="fu">rownames</span>(mat)[<span class="dv">1</span><span class="sc">:</span><span class="dv">15</span>],</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">Mid_response   =</span> <span class="fu">rownames</span>(mat)[<span class="dv">16</span><span class="sc">:</span><span class="dv">30</span>],</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Late_response  =</span> <span class="fu">rownames</span>(mat)[<span class="dv">31</span><span class="sc">:</span><span class="dv">45</span>]</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>enr <span class="ot">&lt;-</span> <span class="fu">module_enrichment</span>(obj, gene_sets, <span class="at">min_size =</span> <span class="dv">3</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="co"># top terms printed beside each module</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="fu">longitudinal_heatmap</span>(obj, <span class="at">enrichment =</span> enr, <span class="at">enrichment_top_n =</span> <span class="dv">3</span>)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="co"># or as a dot plot</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="fu">enrichment_dotplot</span>(enr)</span></code></pre></div>
 <p><code>multi_heatmap()</code> and <code>dual_heatmap()</code> take the same <code>enrichment</code> argument. Supply <code>universe</code> (all measured genes) when the object holds only pre-selected genes, and <code>gene_of</code> when its rows are peaks rather than genes. Any data frame with <code>Cluster</code>, <code>Term</code>, and <code>Padj</code> columns, such as converted results from another enrichment tool, can also be shown beside the heatmap.</p>
 <h2 id="pseudobulk_cells"><code>pseudobulk_cells()</code></h2>
 <p><code>pseudobulk_cells()</code> summarises single cells into pseudobulk profiles and returns a <code>SummarizedExperiment</code> that <code>longitudinal_cluster()</code> accepts directly. See <a href="singlecell.html">Single-Cell Data</a>.</p>
 <h2 id="run_longitudinal"><code>run_longitudinal()</code></h2>
 <p><code>run_longitudinal()</code> is a convenience wrapper for a finalized workflow. It runs clustering, writes the heatmap, writes the trajectory plot, and exports membership tables.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">run_longitudinal</span>(</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    mat,</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    meta,</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">out_prefix =</span> <span class="st">&quot;moduleviz&quot;</span>,</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">sample_col =</span> <span class="st">&quot;SampleID&quot;</span>,</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">time_col =</span> <span class="st">&quot;TimeHr&quot;</span>,</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">group_col =</span> <span class="st">&quot;Condition&quot;</span>,</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">4</span>,</span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">top_n_label =</span> <span class="dv">3</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">run_longitudinal</span>(</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    mat,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    meta,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">out_prefix =</span> <span class="st">&quot;moduleviz&quot;</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">sample_col =</span> <span class="st">&quot;SampleID&quot;</span>,</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">time_col =</span> <span class="st">&quot;TimeHr&quot;</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">group_col =</span> <span class="st">&quot;Condition&quot;</span>,</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> <span class="dv">4</span>,</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">top_n_label =</span> <span class="dv">3</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <p>Use the lower-level functions during exploration, then switch to <code>run_longitudinal()</code> when parameters are settled.</p>
 <h2 id="available_real_timecourse_datasets-and-load_real_timecourse_example"><code>available_real_timecourse_datasets()</code> and <code>load_real_timecourse_example()</code></h2>
 <p>These helpers expose optional public datasets from the Bioconductor <code>timecoursedata</code> package.</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">available_real_timecourse_datasets</span>()</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>example <span class="ot">&lt;-</span> <span class="fu">load_real_timecourse_example</span>(</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">dataset =</span> <span class="st">&quot;sorghum_leaf&quot;</span>,</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">genotype =</span> <span class="st">&quot;BT642&quot;</span>,</span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">min_week =</span> <span class="dv">3</span>,</span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">top_n_features =</span> <span class="dv">1000</span></span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">available_real_timecourse_datasets</span>()</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>example <span class="ot">&lt;-</span> <span class="fu">load_real_timecourse_example</span>(</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">dataset =</span> <span class="st">&quot;sorghum_leaf&quot;</span>,</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">genotype =</span> <span class="st">&quot;BT642&quot;</span>,</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">min_week =</span> <span class="dv">3</span>,</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">top_n_features =</span> <span class="dv">1000</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <p>The returned object contains <code>mat</code>, <code>meta</code>, and the column names to pass to <code>longitudinal_cluster()</code>.</p>
 
     </article>

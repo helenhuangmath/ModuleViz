@@ -279,7 +279,7 @@ knitr::kable(data.frame(
     "Ward.D2 linkage by default via `hclust_method`. Deterministic.",
     "Partitioning around medoids; more robust to outliers than k-means.",
     "PAM on repeated sub-samples; scales to tens of thousands of features.",
-    "Fuzzy c-means; adds a `Membership` score (0-1) for every feature."
+    "Fuzzy clustering (FANNY, `cluster::fanny`); adds a `Membership` score (0-1) for every feature."
   ),
   check.names = FALSE
 ))
@@ -339,7 +339,7 @@ knitr::kable(data.frame(
     "Ordered factor giving each row's module.",
     "`data.table` of feature ID, module, and max |z|.",
     "Mean z per module per (group x) time point.",
-    "Mean Jaccard per module, or `NULL`.",
+    "Mean Jaccard per module (plus `NFailed`, the resamples that could not be re-clustered), or `NULL`.",
     "Sample metadata, reordered to match the matrix columns.",
     "The settings used, for reproducibility."
   )
@@ -356,7 +356,9 @@ This is the feature that makes the heatmap readable, so it is worth stating
 explicitly. After clustering, each module's centroid is computed across the
 ordered time points. Modules are then ranked by **where that centroid peaks**
 (its arg-max), with ties broken by overall slope so that, among modules peaking
-at the same time, rising ones come before falling ones.
+at the same time, rising ones come before falling ones. With `group_col`, the
+peak is read from time-point means pooled over the groups (and over layers for
+joint multi-layer clustering).
 
 The consequence: `Cluster1` always peaks earliest and `ClusterK` latest.
 
@@ -543,7 +545,7 @@ Interpretation: high mean `r` (roughly > 0.7) means a tight, coherent module.
 A low value with visible blocks in the heatmap means you should raise `k` and
 re-cluster. A low value with no structure means the module is mostly noise.
 
-Large modules are subsampled to `max_genes` for legibility —
+All features are used by default; set `max_genes` to subsample large modules —
 `select = "top"` keeps the strongest-signal features, `select = "random"` gives
 an unbiased view. To write every module at once, pass a `.pdf` path and get one
 page per module:

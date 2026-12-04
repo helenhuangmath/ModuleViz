@@ -132,7 +132,8 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">label_features =</span> <span class="fu">c</span>(<span class="st">&quot;Sox2&quot;</span>, <span class="st">&quot;Pax6&quot;</span>),</span>
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">file =</span> <span class="st">&quot;rna_atac_heatmap.pdf&quot;</span></span>
 <span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p><img src="assets/results/03_rna_atac_side_by_side_heatmap.png" alt="RNA ATAC side-by-side heatmap" /></p>
+<img src="assets/results/03_rna_atac_side_by_side_heatmap.png" alt="RNA ATAC side-by-side heatmap" width="510">
+
 <p>When multiple secondary features map to one gene, <code>aggregate = "mean"</code> averages them and <code>aggregate = "top"</code> keeps the strongest feature.</p>
 <h2 id="any-number-of-layers-multi_heatmap-and-multi_lineplot">Any number of layers: <code>multi_heatmap()</code> and <code>multi_lineplot()</code></h2>
 <p>For more than two assays, pass a named list of layers to <code>multi_heatmap()</code>. The example below adds two simulated histone layers to the RNA and ATAC data above: an activating mark (H3K27ac) that follows expression and a repressive mark (H3K27me3) that mirrors it. The figures are produced by <code>examples/example_moduleviz_gallery.R</code>.</p>
@@ -160,15 +161,17 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">file =</span> <span class="st">&quot;multi_heatmap.pdf&quot;</span></span>
 <span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="fu">multi_lineplot</span>(multi, <span class="at">file =</span> <span class="st">&quot;multi_lineplot.pdf&quot;</span>)</span></code></pre></div>
-<p><img src="assets/results/06_multi_heatmap.png" alt="RNA, ATAC, H3K27ac, and H3K27me3 heatmap" /></p>
+<img src="assets/results/06_multi_heatmap.png" alt="RNA, ATAC, H3K27ac, and H3K27me3 heatmap" width="720">
+
 <p>Each panel is one data type; every row is one gene across all four layers, in the RNA module order. One z-score legend covers every panel, and each panel keeps its own sample annotation bars.</p>
-<p><img src="assets/results/07_multi_lineplot.png" alt="Module trajectories in every layer" /></p>
+<img src="assets/results/07_multi_lineplot.png" alt="Module trajectories in every layer" width="460">
+
 <p><code>multi_lineplot()</code> draws one line per layer in each module. Here ATAC and H3K27ac follow expression and H3K27me3 runs opposite to it, as simulated.</p>
 <p>Useful options:</p>
 <ul>
 <li><code>cluster_by = "joint"</code> clusters the concatenated profiles of all layers, so a module groups genes whose expression and chromatin trajectories agree.</li>
 <li><code>gene_set = "reference"</code> keeps every gene of the reference layer and draws layers without that gene in grey.</li>
-<li><code>layer_gap</code> sets the space between panels (10 mm by default).</li>
+<li><code>layer_gap</code> sets the space between panels (5 mm by default).</li>
 </ul>
 
     </article>

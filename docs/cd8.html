@@ -109,9 +109,12 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <h1>Published data example</h1>
 
 <p>The vignette <code>vignette("cd8-exhaustion-published-data")</code> demonstrates a published-data workflow using RNA-seq and CUT&amp;RUN data from memory and exhausted CD8 T cells. RNA-seq defines the modules, and H3K27ac and H3K27me3 signal is aligned to those modules by gene.</p>
-<p><img src="assets/figures/cd8_01_module_heatmap.png" alt="CD8 module heatmap" /></p>
-<p><img src="assets/figures/cd8_03_module_patterns.png" alt="CD8 module patterns" /></p>
-<p><img src="assets/figures/cd8_04_rna_vs_h3k27ac.png" alt="CD8 RNA versus H3K27ac heatmap" /></p>
+<img src="assets/figures/cd8_01_module_heatmap.png" alt="CD8 module heatmap" width="360">
+
+<img src="assets/figures/cd8_03_module_patterns.png" alt="CD8 module patterns" width="290">
+
+<img src="assets/figures/cd8_04_rna_vs_h3k27ac.png" alt="CD8 RNA versus H3K27ac heatmap" width="470">
+
 <p>All three layers in one figure with <code>multi_heatmap()</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>mh <span class="ot">&lt;-</span> <span class="fu">multi_heatmap</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">RNA =</span> obj, <span class="at">H3K27ac =</span> ac<span class="sc">$</span>mat, <span class="at">H3K27me3 =</span> me3<span class="sc">$</span>mat),</span>
@@ -122,9 +125,28 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">show_column_names =</span> <span class="cn">FALSE</span></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">multi_lineplot</span>(mh, <span class="at">time_labels =</span> <span class="fu">c</span>(<span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="st">&quot;TN&quot;</span>, <span class="st">&quot;2&quot;</span> <span class="ot">=</span> <span class="st">&quot;TMEM&quot;</span>, <span class="st">&quot;3&quot;</span> <span class="ot">=</span> <span class="st">&quot;TEX&quot;</span>))</span></code></pre></div>
-<p><img src="assets/figures/cd8_06_multi_heatmap.png" alt="CD8 RNA, H3K27ac, and H3K27me3 heatmap" /></p>
-<p><img src="assets/figures/cd8_07_multi_patterns.png" alt="CD8 module trajectories across RNA and chromatin" /></p>
+<img src="assets/figures/cd8_06_multi_heatmap.png" alt="CD8 RNA, H3K27ac, and H3K27me3 heatmap" width="595">
+
+<img src="assets/figures/cd8_07_multi_patterns.png" alt="CD8 module trajectories across RNA and chromatin" width="510">
+
 <p>H3K27ac rises and falls with expression in every module. H3K27me3 is gained as expression falls in the naive-high modules and stays close to zero in the memory- and exhaustion-induced modules.</p>
+<p><code>multi_overview()</code> combines both views in one figure: the three heatmaps with their columns grouped by condition, and beside them the mean z-score of each layer in every module.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>multi <span class="ot">&lt;-</span> <span class="fu">multi_cluster</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">RNA =</span> obj, <span class="at">H3K27ac =</span> ac<span class="sc">$</span>mat, <span class="at">H3K27me3 =</span> me3<span class="sc">$</span>mat),</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">meta =</span> <span class="fu">list</span>(<span class="at">H3K27ac =</span> ac<span class="sc">$</span>meta, <span class="at">H3K27me3 =</span> me3<span class="sc">$</span>meta),</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">sample_col =</span> <span class="st">&quot;SampleID&quot;</span>, <span class="at">time_col =</span> <span class="st">&quot;StateOrder&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">multi_overview</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    multi,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">label_features =</span> <span class="fu">c</span>(<span class="st">&quot;Tcf7&quot;</span>, <span class="st">&quot;Sell&quot;</span>, <span class="st">&quot;Ccr7&quot;</span>, <span class="st">&quot;Il7r&quot;</span>, <span class="st">&quot;Klrg1&quot;</span>, <span class="st">&quot;Cx3cr1&quot;</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>                       <span class="st">&quot;Pdcd1&quot;</span>, <span class="st">&quot;Tox&quot;</span>, <span class="st">&quot;Lag3&quot;</span>, <span class="st">&quot;Havcr2&quot;</span>, <span class="st">&quot;Entpd1&quot;</span>, <span class="st">&quot;Cd101&quot;</span>),</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">time_labels =</span> <span class="fu">c</span>(<span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="st">&quot;TN&quot;</span>, <span class="st">&quot;2&quot;</span> <span class="ot">=</span> <span class="st">&quot;TMEM&quot;</span>, <span class="st">&quot;3&quot;</span> <span class="ot">=</span> <span class="st">&quot;TEX&quot;</span>),</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">time_title =</span> <span class="st">&quot;Condition&quot;</span>,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">file =</span> <span class="st">&quot;RNA_H3K27ac_H3K27me3_modules.png&quot;</span>, <span class="at">width =</span> <span class="fl">9.6</span>, <span class="at">height =</span> <span class="fl">6.9</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<img src="assets/figures/cd8_08_multi_overview.png" alt="CD8 RNA, H3K27ac, and H3K27me3 modules with module trajectories" width="720">
+
+<p>Rows are the 1,414 differentially expressed genes that carry a peak of both marks, in six RNA modules (C1 to C6, gene counts in brackets). Labelled genes are shown where they fall in the row order. The script <code>examples/example_cd8_multi_overview.R</code> produces this figure from the GEO downloads in one run.</p>
 
     </article>
     <footer>

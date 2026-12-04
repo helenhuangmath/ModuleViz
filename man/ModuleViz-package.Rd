@@ -12,7 +12,8 @@ matrices, SummarizedExperiment objects, and single-cell data are supported.
 Core workflow functions are \code{\link{longitudinal_cluster}},
 \code{\link{longitudinal_heatmap}}, \code{\link{pattern_lineplot}}, and
 \code{\link{write_memberships}}. Several omics layers are aligned by gene with
-\code{\link{multi_cluster}} and \code{\link{multi_heatmap}}. Modules are tested
+\code{\link{multi_cluster}} and \code{\link{multi_heatmap}}, and summarised
+on one page with \code{\link{multi_overview}}. Modules are tested
 for gene-set enrichment with \code{\link{module_enrichment}}. Single-cell data
 are summarised into pseudobulk profiles with \code{\link{pseudobulk_cells}}.
 Public real-data examples can be loaded with

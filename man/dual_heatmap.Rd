@@ -11,14 +11,13 @@ dual_heatmap(primary, secondary, primary_name = "RNA",
   secondary_name = "ATAC", gene_of_primary = function(id) id,
   gene_of_secondary = function(id) sub("^.*_", "", id),
   aggregate = c("mean", "top"), label_features = NULL,
-  col_fun = NULL,
+  annotation_cols = NULL, annotation_colors = NULL, col_fun = NULL,
   zscore_palette = c("rdbu", "viridis"), zscore_limits = c(-2, 2),
   cluster_palette = "paired", label_fontsize = 9,
   row_title_fontsize = 10, column_name_fontsize = 9,
   legend_fontsize = 9, title_fontsize = 11, show_column_names = TRUE,
-  file = NULL, width = 6.5, height = 6.5, ..., enrichment = NULL,
-  enrichment_top_n = 3, enrichment_padj = 0.05, annotation_cols = NULL,
-  annotation_colors = NULL)
+  file = NULL, width = 6.5, height = 6.5, enrichment = NULL,
+  enrichment_top_n = 3, enrichment_padj = 0.05, ...)
 }
 \arguments{
 \item{enrichment, enrichment_top_n, enrichment_padj}{Optional module enrichment

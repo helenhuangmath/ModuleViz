@@ -16,7 +16,11 @@ cluster_stability(z, cluster, k, method = "kmeans", nstart = 50,
 \item{k, method, nstart, hclust_method, dist_method}{Clustering controls.}
 \item{n_resample, subsample_frac, seed}{Resampling controls.}
 }
-\value{A data table with cluster size and mean Jaccard stability.}
+\value{A data table with one row per module: \code{Cluster}, \code{MeanJaccard},
+\code{N} (module size) and \code{NFailed} (resamples whose re-clustering
+errored). Failed resamples are excluded from the mean and reported in a
+warning; attributes \code{n_failed} and \code{first_error} describe them. If
+every resample fails, \code{MeanJaccard} is \code{NA}.}
 \examples{
 data("heatmap_example", package = "ModuleViz")
 z <- zscore_rows(heatmap_example$mat)

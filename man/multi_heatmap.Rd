@@ -16,10 +16,11 @@ multi_heatmap(x, annotation_cols = NULL, annotation_colors = NULL,
   na_col = "grey85", label_fontsize = 9, row_title_fontsize = 10,
   column_name_fontsize = 9, annotation_name_fontsize = 9,
   legend_fontsize = 9, title_fontsize = 11, show_column_names = TRUE,
-  layer_gap = 5, title = NULL, file = NULL, width = NULL, height = 6.5, ...,
-  enrichment = NULL, enrichment_top_n = 3, enrichment_padj = 0.05,
-  enrichment_fontsize = 9, column_labels = c("time", "sample"),
-  layer_widths = c("equal", "samples"))
+  column_labels = c("time", "sample"),
+  layer_gap = 5, layer_widths = c("equal", "samples"), title = NULL,
+  file = NULL, width = NULL,
+  height = 6.5, enrichment = NULL, enrichment_top_n = 3,
+  enrichment_padj = 0.05, enrichment_fontsize = 9, ...)
 }
 \arguments{
 \item{enrichment}{Optional module enrichment table from

@@ -109,11 +109,6 @@
   circlize::colorRamp2(seq(limits[1], limits[2], length.out = length(cols)), cols)
 }
 
-## Back-compat alias for the previous internal name.
-.longi_default_col_fun <- function(palette = "rdbu", limits = c(-2, 2)) {
-  .moduleviz_zscore_col_fun(palette, limits)
-}
-
 ## Legend text sizing, shared by every heatmap in the package so that one
 ## `legend_fontsize` argument moves the title and the labels together.
 .moduleviz_legend_gp <- function(legend_fontsize) {
@@ -142,7 +137,8 @@
 ## Column labels for a heatmap body.  "time" prints only the time point under
 ## each column (the group is already shown by the column split / top bar), so
 ## long "Group|Time" sample names never crowd the figure.
-.moduleviz_column_labels <- function(z, meta, time_col, column_labels) {
+.moduleviz_column_labels <- function(z, meta, time_col, column_labels,
+                                     group_col = NULL) {
   labs <- colnames(z)
   is_time <- FALSE
   if (identical(column_labels, "time") && !is.null(meta) &&
@@ -150,8 +146,13 @@
       nrow(meta) == ncol(z)) {
     labs <- as.character(meta[[time_col]])
     is_time <- TRUE
-    ## replicates share a time point: print it once per run of columns
-    labs[c(FALSE, labs[-1] == labs[-length(labs)])] <- ""
+    ## replicates share a time point: print it once per run of columns.  A run
+    ## ends where the group changes, so the first column of every group keeps
+    ## its label even when the previous group ended on the same time point.
+    run <- labs
+    if (!is.null(group_col) && group_col %in% names(meta))
+      run <- paste(meta[[group_col]], labs, sep = "\r")
+    labs[c(FALSE, run[-1] == run[-length(run)])] <- ""
   }
   list(labels = labs, is_time = is_time,
        rot = if (max(nchar(labs)) <= 3) 0 else 90)
@@ -215,6 +216,22 @@ collapse_columns <- function(mat, grp, group_levels = NULL) {
 ## Clustering algorithms offered by longitudinal_cluster() and choose_k().
 .moduleviz_methods <- c("kmeans", "hierarchical", "pam", "clara", "fuzzy")
 
+## The distance a method really uses.  k-means is Euclidean by construction and
+## CLARA only offers "euclidean" / "manhattan"; a different `dist_method` cannot
+## be honoured there, so say so once instead of silently ignoring it.
+.moduleviz_effective_dist <- function(method, dist_method, warn = TRUE) {
+  method <- match.arg(method, .moduleviz_methods)
+  eff <- switch(method,
+    kmeans = "euclidean",
+    clara  = if (identical(dist_method, "manhattan")) "manhattan" else "euclidean",
+    dist_method)
+  if (warn && !identical(eff, dist_method))
+    warning("method = \"", method, "\" cannot use dist_method = \"", dist_method,
+            "\"; Euclidean distance was used. Choose method = \"hierarchical\", ",
+            "\"pam\" or \"fuzzy\" to cluster on that distance.", call. = FALSE)
+  eff
+}
+
 #' Run one clustering, returning an integer cluster label per row.
 #'
 #' Dispatches to the requested algorithm.  Kept separate from ordering / naming
@@ -222,16 +239,19 @@ collapse_columns <- function(mat, grp, group_levels = NULL) {
 #'
 #' @param z numeric matrix (already z-scored), rows = features.
 #' @param k number of clusters.
-#' @param method one of "kmeans", "hierarchical", "pam".
-#' @param seed RNG seed (k-means / PAM are randomised).
+#' @param method one of "kmeans", "hierarchical", "pam", "clara", "fuzzy".
+#' @param seed RNG seed (k-means / PAM / CLARA are randomised).
 #' @param nstart number of random starts for k-means.
 #' @param hclust_method linkage for hierarchical clustering (e.g. "ward.D2").
-#' @param dist_method distance for hierarchical / PAM ("euclidean", "correlation", ...).
+#' @param dist_method distance for hierarchical / PAM / fuzzy ("euclidean",
+#'   "correlation", ...).  k-means is always Euclidean; CLARA takes "euclidean"
+#'   or "manhattan" only (see .moduleviz_effective_dist()).
 #' @return integer vector of length nrow(z).
 .cluster_once <- function(z, k, method = "kmeans", seed = 1,
                           nstart = 50, hclust_method = "ward.D2",
-                          dist_method = "euclidean") {
+                          dist_method = "euclidean", fuzzy_maxit = 2000) {
   method <- match.arg(method, .moduleviz_methods)
+  dist_method <- .moduleviz_effective_dist(method, dist_method, warn = FALSE)
   if (!is.numeric(k) || length(k) != 1 || is.na(k) || k < 1)
     stop("`k` must be a single positive integer.", call. = FALSE)
   n_uniq <- nrow(unique(z))
@@ -275,22 +295,31 @@ collapse_columns <- function(mat, grp, group_levels = NULL) {
   if (method == "clara") {
     ## PAM on repeated sub-samples: scales to tens of thousands of features,
     ## where pam()/hclust() would need an n x n distance matrix.
-    metric <- if (identical(dist_method, "manhattan")) "manhattan" else "euclidean"
     cl <- .moduleviz_with_seed(seed,
-      cluster::clara(z, k = k, metric = metric, samples = 50,
+      cluster::clara(z, k = k, metric = dist_method, samples = 50,
                      sampsize = min(nrow(z), 40 + 2 * k), pamLike = TRUE,
                      rngR = TRUE))
     return(as.integer(cl$clustering))
   }
-  ## fuzzy c-means (cluster::fanny): every feature gets a membership in every
+  ## fuzzy clustering (FANNY, cluster::fanny): every feature gets a membership in every
   ## module; the hard label is the module with the highest membership, which
   ## is returned alongside as the "membership" attribute.
   if (k > nrow(z) / 2 - 1)
     stop("method = \"fuzzy\" needs k <= n/2 - 1 (n = ", nrow(z),
          " features); lower `k`.", call. = FALSE)
-  fz <- suppressWarnings(
+  ## fanny() starts deterministically today; the seed wrapper keeps the result
+  ## reproducible should that change.  A non-converged fit is reported; fanny's
+  ## other warnings stay muffled.
+  fz <- .moduleviz_with_seed(seed, withCallingHandlers(
     cluster::fanny(make_dist(z), k = k, diss = TRUE, memb.exp = 1.5,
-                   maxit = 2000))
+                   maxit = fuzzy_maxit),
+    warning = function(w) {
+      if (grepl("not converged", conditionMessage(w)))
+        warning("fuzzy clustering (FANNY) did not converge in ", fuzzy_maxit,
+                " iterations; memberships may be unreliable. Try a lower `k` ",
+                "or another `dist_method`.", call. = FALSE)
+      invokeRestart("muffleWarning")
+    }))
   structure(as.integer(fz$clustering),
             membership = apply(fz$membership, 1, max))
 }
@@ -316,7 +345,8 @@ collapse_columns <- function(mat, grp, group_levels = NULL) {
 #' For each cluster we take its centroid across the ordered time points, find
 #' the time point where it peaks (arg-max), and rank clusters by that peak time.
 #' Ties are broken by the overall slope (end minus start) so that, among modules
-#' peaking at the same time, rising ones come before falling ones.
+#' peaking at the same time, rising ones come before falling ones.  With several
+#' groups (or layers) the peak is read from time-point means pooled over them.
 #'
 #' @param z numeric z-scored matrix.
 #' @param cluster integer cluster labels (one per row of z).
@@ -335,7 +365,7 @@ collapse_columns <- function(mat, grp, group_levels = NULL) {
   }, integer(1))
   slope   <- centers[, ncol(centers)] - centers[, 1]
   slope[is.na(slope)] <- 0
-  ord     <- order(peak_at, slope)
+  ord     <- order(peak_at, -slope)
 
   new_rank <- integer(length(labs))
   new_rank[ord] <- seq_along(labs)
@@ -361,7 +391,9 @@ collapse_columns <- function(mat, grp, group_levels = NULL) {
 #' @param n_resample number of resampling iterations.
 #' @param subsample_frac fraction of rows kept in each iteration.
 #' @param seed base RNG seed.
-#' @return data.table with columns Cluster, MeanJaccard, N (cluster size).
+#' @return data.table with columns Cluster, MeanJaccard, N (cluster size) and
+#'   NFailed (resamples whose re-clustering errored; excluded from the mean).
+#'   Attributes "n_failed" and "first_error" describe those failures.
 cluster_stability <- function(z, cluster, k, method = "kmeans",
                               nstart = 50, hclust_method = "ward.D2",
                               dist_method = "euclidean",
@@ -372,6 +404,8 @@ cluster_stability <- function(z, cluster, k, method = "kmeans",
   if (subsample_frac <= 0 || subsample_frac > 1)
     stop("`subsample_frac` must be in (0, 1].", call. = FALSE)
   if (is.factor(cluster)) cluster <- as.character(cluster)
+  dist_method <- .moduleviz_effective_dist(method, dist_method)
+  n_failed <- 0L; first_error <- NULL
   n     <- nrow(z)
   labs  <- sort(unique(cluster))
   jacc  <- matrix(NA_real_, nrow = length(labs), ncol = n_resample,
@@ -389,7 +423,13 @@ cluster_stability <- function(z, cluster, k, method = "kmeans",
       suppressWarnings(.cluster_once(zb, k = k, method = method, seed = iter_seed,
                     nstart = nstart, hclust_method = hclust_method,
                     dist_method = dist_method)),
-      error = function(e) rep(1L, nrow(zb)))
+      error = function(e) e)
+    ## a failed resample says nothing about stability: count it, leave NA
+    if (inherits(cb, "error")) {
+      n_failed <- n_failed + 1L
+      if (is.null(first_error)) first_error <- conditionMessage(cb)
+      next
+    }
     ref <- cluster[idx]
 
     for (li in seq_along(labs)) {
@@ -405,11 +445,21 @@ cluster_stability <- function(z, cluster, k, method = "kmeans",
     }
   }
 
-  data.table(
+  mean_j <- rowMeans(jacc, na.rm = TRUE)
+  mean_j[is.nan(mean_j)] <- NA_real_
+  if (n_failed > 0L)
+    warning("re-clustering failed in ", n_failed, " of ", n_resample,
+            " resamples (first error: ", first_error, "); MeanJaccard uses the ",
+            "remaining ", n_resample - n_failed, ".", call. = FALSE)
+  out <- data.table(
     Cluster     = if (is.numeric(labs)) paste0("Cluster", labs) else as.character(labs),
-    MeanJaccard = round(rowMeans(jacc, na.rm = TRUE), 3),
-    N           = as.integer(table(factor(cluster, levels = labs)))
+    MeanJaccard = round(mean_j, 3),
+    N           = as.integer(table(factor(cluster, levels = labs))),
+    NFailed     = n_failed
   )
+  setattr(out, "n_failed", n_failed)
+  setattr(out, "first_error", first_error)
+  out
 }
 
 #' Scan a range of k and report elbow / silhouette diagnostics.
@@ -436,6 +486,8 @@ choose_k <- function(z, k_range = 2:20, method = "kmeans",
                      dist_method = "euclidean", seed = 100, file = NULL,
                      chosen_k = NULL, annotate_k = TRUE, base_size = 10) {
   z <- as.matrix(z)
+  ## score the silhouette on the distance the method really clusters with
+  dist_method <- .moduleviz_effective_dist(method, dist_method)
   k_range <- sort(unique(as.integer(k_range)))
   k_range <- k_range[k_range >= 1 & k_range < nrow(unique(z))]
   if (!length(k_range))
@@ -523,12 +575,13 @@ choose_k <- function(z, k_range = 2:20, method = "kmeans",
 #' @param meta data.frame with one row per sample.  Must contain `sample_col`
 #'   and `time_col`; may contain `group_col` (e.g. genotype / treatment arm).
 #' @param sample_col column in `meta` giving sample IDs (matching mat columns).
-#' @param time_col column in `meta` giving a *numeric* time (used for ordering).
+#' @param time_col column in `meta` giving the ordering variable: numeric time,
+#'   a factor (level order) or character (order of first appearance).
 #' @param group_col optional column in `meta` for a second factor (e.g. genotype)
 #'   that will split the heatmap columns and the line-plot facets.
 #' @param id_col if `mat` carries feature IDs in a column, its name.
 #' @param k number of clusters/modules.
-#' @param method "kmeans" (default), "hierarchical", or "pam".
+#' @param method "kmeans" (default), "hierarchical", "pam", "clara" or "fuzzy".
 #' @param is_zscore set TRUE if `mat` is already z-scored (skip scaling).
 #' @param aggregate_replicates if TRUE, average replicate columns within each
 #'   group_col x time_col before clustering (cleaner, fewer columns).
@@ -645,6 +698,8 @@ longitudinal_cluster <- function(mat, meta = NULL,
   z <- if (is_zscore) m else zscore_rows(m)
 
   ## ---- cluster ------------------------------------------------------------
+  ## from here on dist_method is the distance actually used (stored in params)
+  dist_method <- .moduleviz_effective_dist(method, dist_method)
   raw <- .cluster_once(z, k = k, method = method, seed = seed,
                        nstart = nstart, hclust_method = hclust_method,
                        dist_method = dist_method)
@@ -716,7 +771,8 @@ print.longi <- function(x, ...) {
               nrow(x$z), ncol(x$z), p$k_use, p$method))
   if (!is.null(x$stability))
     cat(sprintf("  stability (mean Jaccard): %.2f - %.2f\n",
-                min(x$stability$MeanJaccard), max(x$stability$MeanJaccard)))
+                min(x$stability$MeanJaccard, na.rm = TRUE),
+                max(x$stability$MeanJaccard, na.rm = TRUE)))
   invisible(x)
 }
 
@@ -857,14 +913,14 @@ longitudinal_heatmap <- function(obj,
                                  legend_fontsize = 9,
                                  title_fontsize = 11,
                                  show_column_names = TRUE,
+                                 column_labels = c("time", "sample"),
                                  show_stability = FALSE,
                                  file = NULL, width = 5, height = 6.5,
                                  title = NULL,
                                  enrichment = NULL,
                                  enrichment_top_n = 3,
                                  enrichment_padj = 0.05,
-                                 enrichment_fontsize = 9,
-                                 column_labels = c("time", "sample")) {
+                                 enrichment_fontsize = 9) {
   stopifnot(inherits(obj, "longi"))
   column_labels <- match.arg(column_labels)
   if (is.null(col_fun))
@@ -882,7 +938,8 @@ longitudinal_heatmap <- function(obj,
   }
 
   ## ---- top annotation bars ------------------------------------------------
-  clab <- .moduleviz_column_labels(z, meta, p$time_col, column_labels)
+  clab <- .moduleviz_column_labels(z, meta, p$time_col, column_labels,
+                                   p$group_col)
   if (is.null(annotation_cols)) {
     ## time is on the axis already, so it does not need a bar of its own
     annotation_cols <- c(p$group_col,
@@ -1219,9 +1276,11 @@ write_memberships <- function(obj, file = NULL, prefix = NULL,
                                   group_col) {
   if (inherits(x, "longi")) {
     p <- x$params
+    tl <- p$time_levels
+    if (is.null(tl)) tl <- .moduleviz_time_levels(x$meta[[p$time_col]])
     return(list(obj = x, mat = NULL, z = x$z, meta = x$meta,
                 sample_col = p$sample_col, time_col = p$time_col,
-                group_col = p$group_col))
+                group_col = p$group_col, time_levels = tl))
   }
   ## a SummarizedExperiment layer brings its own sample metadata
   if (methods::is(x, "SummarizedExperiment")) {
@@ -1247,10 +1306,19 @@ write_memberships <- function(obj, file = NULL, prefix = NULL,
                    sample_col), call. = FALSE)
     lm <- lm[as.character(lm[[sample_col]]) %in% colnames(m)]
     if (nrow(lm)) {
-      ord_cols <- intersect(c(group_col, time_col), names(lm))
-      if (length(ord_cols))
-        lm <- lm[do.call(order, c(as.list(lm[, ord_cols, with = FALSE]),
-                                  list(seq_len(nrow(lm)))))]
+      ## Same column order as longitudinal_cluster(): group, then time in its
+      ## own order (numeric, factor levels, or first appearance for character
+      ## time - never alphabetical).
+      ord_keys <- list()
+      if (!is.null(group_col) && group_col %in% names(lm))
+        ord_keys <- c(ord_keys, list(lm[[group_col]]))
+      if (!is.null(time_col) && time_col %in% names(lm)) {
+        spec$time_levels <- .moduleviz_time_levels(lm[[time_col]])
+        ord_keys <- c(ord_keys, list(match(as.character(lm[[time_col]]),
+                                           spec$time_levels)))
+      }
+      if (length(ord_keys))
+        lm <- lm[do.call(order, c(ord_keys, list(seq_len(nrow(lm)))))]
       spec$mat  <- m[, as.character(lm[[sample_col]]), drop = FALSE]
       spec$meta <- lm
     }
@@ -1433,6 +1501,13 @@ multi_cluster <- function(layers, meta = NULL,
     tc <- specs[[1]]$time_col
     gc <- if (all(vapply(specs, function(s) !is.null(s$group_col), logical(1))))
             specs[[1]]$group_col else NULL
+    ## Time keeps each layer's own order: numeric when every layer is numeric,
+    ## otherwise a factor whose levels merge the layers' time levels in layer
+    ## order (re-deriving them from the group-sorted metadata could reorder
+    ## character time points).
+    time_numeric <- all(vapply(specs, function(s)
+      is.numeric(s$meta[[s$time_col]]), logical(1)))
+    joint_levels <- unique(unlist(lapply(specs, function(s) s$time_levels)))
     blocks <- lapply(seq_len(n_layer), function(i) {
       zi <- collapsed[[i]][genes, , drop = FALSE]
       w  <- if (balance_layers) 1 / sqrt(ncol(zi)) else 1
@@ -1444,7 +1519,9 @@ multi_cluster <- function(layers, meta = NULL,
       m  <- s$meta[match(colnames(s$z), as.character(s$meta[[s$sample_col]]))]
       dt <- data.table(LayerSample = paste0(nms[i], "::", colnames(s$z)),
                        Layer = nms[i])
-      dt[[tc]] <- m[[s$time_col]]
+      tv <- m[[s$time_col]]
+      dt[[tc]] <- if (time_numeric) tv
+                  else factor(as.character(tv), levels = joint_levels)
       if (!is.null(gc)) dt[[gc]] <- as.character(m[[s$group_col]])
       dt
     }))
@@ -1468,7 +1545,8 @@ multi_cluster <- function(layers, meta = NULL,
   out_layers <- setNames(lapply(seq_len(n_layer), function(i) {
     s <- specs[[i]]
     list(z = layer_z[[i]], meta = s$meta, sample_col = s$sample_col,
-         time_col = s$time_col, group_col = s$group_col)
+         time_col = s$time_col, group_col = s$group_col,
+         time_levels = s$time_levels)
   }), nms)
 
   score <- suppressWarnings(apply(abs(do.call(cbind, layer_z)), 1, max,
@@ -1498,7 +1576,8 @@ print.multi_longi <- function(x, ...) {
   cat(sprintf("  clustered by: %s\n", p$cluster_by))
   if (!is.null(x$stability))
     cat(sprintf("  stability (mean Jaccard): %.2f - %.2f\n",
-                min(x$stability$MeanJaccard), max(x$stability$MeanJaccard)))
+                min(x$stability$MeanJaccard, na.rm = TRUE),
+                max(x$stability$MeanJaccard, na.rm = TRUE)))
   invisible(x)
 }
 
@@ -1558,15 +1637,15 @@ multi_heatmap <- function(x,
                                 legend_fontsize = 9,
                                 title_fontsize = 11,
                                 show_column_names = TRUE,
+                                column_labels = c("time", "sample"),
                                 layer_gap = 5,
+                                layer_widths = c("equal", "samples"),
                                 title = NULL,
-                                file = NULL, width = NULL, height = 6.5, ...,
+                                file = NULL, width = NULL, height = 6.5,
                                 enrichment = NULL,
                                 enrichment_top_n = 3,
                                 enrichment_padj = 0.05,
-                                enrichment_fontsize = 9,
-                                column_labels = c("time", "sample"),
-                                layer_widths = c("equal", "samples")) {
+                                enrichment_fontsize = 9, ...) {
   column_labels <- match.arg(column_labels)
   layer_widths <- match.arg(layer_widths)
   if (!inherits(x, "multi_longi")) x <- multi_cluster(x, ...)
@@ -1579,13 +1658,14 @@ multi_heatmap <- function(x,
   if (is.null(width)) width <- 2.5 + 2 * n_layer
   if (isFALSE(title)) title <- NULL
   clabs <- lapply(layers, function(L)
-    .moduleviz_column_labels(L$z, L$meta, L$time_col, column_labels))
+    .moduleviz_column_labels(L$z, L$meta, L$time_col, column_labels,
+                             L$group_col))
 
   ## ---- annotation bars, coloured consistently across layers ---------------
   ann_by_layer <- lapply(layers, function(L) {
     cols <- if (is.null(annotation_cols)) {
       time_on_axis <- show_column_names && .moduleviz_column_labels(
-        L$z, L$meta, L$time_col, column_labels)$is_time
+        L$z, L$meta, L$time_col, column_labels, L$group_col)$is_time
       c(L$group_col, if (!time_on_axis) L$time_col)
     } else annotation_cols
     intersect(cols, names(L$meta))
@@ -1764,7 +1844,9 @@ multi_lineplot <- function(x, file = NULL, width = NULL, height = NULL,
   time_levels <- if (all(vapply(time_vals, is.numeric, logical(1)))) {
     as.character(sort(unique(unlist(time_vals))))
   } else {
-    unique(unlist(lapply(time_vals, .moduleviz_time_levels)))
+    unique(unlist(lapply(x$layers[used], function(L)
+      if (!is.null(L$time_levels)) L$time_levels
+      else .moduleviz_time_levels(L$meta[[L$time_col]]))))
   }
 
   per <- rbindlist(lapply(used, function(nm) {
@@ -1903,6 +1985,8 @@ dual_heatmap <- function(primary, secondary,
                                gene_of_secondary = function(id) sub("^.*_", "", id),
                                aggregate = c("mean", "top"),
                                label_features = NULL,
+                               annotation_cols = NULL,
+                               annotation_colors = NULL,
                                col_fun = NULL,
                                zscore_palette = c("rdbu", "viridis"),
                                zscore_limits = c(-2, 2),
@@ -1913,10 +1997,9 @@ dual_heatmap <- function(primary, secondary,
                                legend_fontsize = 9,
                                title_fontsize = 11,
                                show_column_names = TRUE,
-                               file = NULL, width = 6.5, height = 6.5, ...,
+                               file = NULL, width = 6.5, height = 6.5,
                                enrichment = NULL, enrichment_top_n = 3,
-                               enrichment_padj = 0.05, annotation_cols = NULL,
-                               annotation_colors = NULL) {
+                               enrichment_padj = 0.05, ...) {
   aggregate <- match.arg(aggregate)
 
   ## Allow raw matrices: cluster the primary here.

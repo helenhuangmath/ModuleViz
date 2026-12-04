@@ -60,6 +60,7 @@ anchor_map <- c(
     "#multi-omics-analysis" = "multiomics.html",
     "#single-cell-data" = "singlecell.html",
     "#module-coherence" = "coherence.html",
+    "#published-data-example" = "cd8.html",
     "#installation" = "install.html"
 )
 
@@ -121,6 +122,11 @@ fix_paths <- function(lines) {
     lines <- gsub("](inst/extdata/results/", "](assets/results/", lines,
                   fixed = TRUE)
     lines <- gsub("](vignettes/figures/", "](assets/figures/", lines,
+                  fixed = TRUE)
+    ## README figures are <img> tags with an explicit display width
+    lines <- gsub('src="inst/extdata/results/', 'src="assets/results/', lines,
+                  fixed = TRUE)
+    lines <- gsub('src="docs/assets/figures/', 'src="assets/figures/', lines,
                   fixed = TRUE)
     for (a in names(anchor_map))
         lines <- gsub(paste0("](", a, ")"), paste0("](", anchor_map[[a]], ")"),
@@ -196,8 +202,7 @@ for (f in rd_files) {
     suppressWarnings(utils::capture.output(tools::Rd2HTML(
         tools::parse_Rd(f), out = tmp, package = c("ModuleViz", version),
         no_links = TRUE), type = "message"))
-    html <- paste(trimws(readLines(tmp, warn = FALSE), which = "right"),
-                  collapse = "\n")
+    html <- paste(readLines(tmp, warn = FALSE), collapse = "\n")
     html <- sub("(?s)^.*?<body[^>]*>", "", html, perl = TRUE)
     html <- sub("(?s)</body>.*$", "", html, perl = TRUE)
     html <- sub("(?s)<table[^>]*>.*?</table>", "", html, perl = TRUE)
