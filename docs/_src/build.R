@@ -5,7 +5,9 @@
 ##     Rscript docs/_src/build.R
 ##
 ## Sources:
-##   README.md            sliced by "## " heading into the guide pages
+##   docs/_src/pages/guide.md  user guide, sliced by "## " heading into the
+##                        guide pages
+##   README.md            site title from the first heading
 ##   NEWS.md              release notes
 ##   man/*.Rd             function reference (tools::Rd2HTML)
 ##   docs/_src/pages/*.md hand-written pages (home, install, formats, Q & A,
@@ -24,7 +26,7 @@ version <- desc[1, "Version"]
 repo <- "https://github.com/helenhuangmath/ModuleViz"
 
 ## ---------------------------------------------------------------------------
-## Site map. `readme` names the README "## " sections a page is built from;
+## Site map. `readme` names the guide.md "## " sections a page is built from;
 ## `file` names a hand-written page; `news` builds the release notes.
 ## ---------------------------------------------------------------------------
 pages <- list(
@@ -55,7 +57,7 @@ pages <- list(
     list(id = "changelog", title = "Release notes", news = TRUE)
 )
 
-## README anchors that now live on another page.
+## Guide anchors that live on another page.
 anchor_map <- c(
     "#multi-omics-analysis" = "multiomics.html",
     "#single-cell-data" = "singlecell.html",
@@ -92,20 +94,21 @@ js_string <- function(x) {
     paste0("\"", x, "\"")
 }
 
-## Lines of README.md / NEWS.md that sit inside a fenced code block.
+## Lines of guide.md / NEWS.md that sit inside a fenced code block.
 in_fence <- function(lines) {
     cumsum(grepl("^```", lines)) %% 2 == 1 | grepl("^```", lines)
 }
 
-## Body of one "## <name>" README section (without its heading line).
-readme_lines <- readLines(file.path(root, "README.md"), warn = FALSE)
-readme_title <- sub("^# ", "", readme_lines[1])
+readme_title <- sub("^# ", "", readLines(file.path(root, "README.md"), n = 1L))
+
+## Body of one "## <name>" guide section (without its heading line).
+readme_lines <- readLines(file.path(src, "pages", "guide.md"), warn = FALSE)
 readme_fenced <- in_fence(readme_lines)
 readme_section <- function(name) {
     h2 <- which(grepl("^## ", readme_lines) & !readme_fenced)
     start <- h2[sub("^## +", "", readme_lines[h2]) == name]
     if (length(start) != 1L)
-        stop("README section not found (or not unique): ", name)
+        stop("guide.md section not found (or not unique): ", name)
     later <- h2[h2 > start]
     end <- if (length(later)) later[1] - 1L else length(readme_lines)
     readme_lines[seq(start + 1L, end)]
@@ -124,7 +127,7 @@ fix_paths <- function(lines) {
                   fixed = TRUE)
     lines <- gsub("](vignettes/figures/", "](assets/figures/", lines,
                   fixed = TRUE)
-    ## README figures are <img> tags with an explicit display width
+    ## guide figures are <img> tags with an explicit display width
     lines <- gsub('src="inst/extdata/results/', 'src="assets/results/', lines,
                   fixed = TRUE)
     lines <- gsub('src="docs/assets/figures/', 'src="assets/figures/', lines,
