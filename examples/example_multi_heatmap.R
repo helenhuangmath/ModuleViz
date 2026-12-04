@@ -1,3 +1,7 @@
+## TEMPLATE - edit the paths below; not runnable as shipped.
+## (Runnable examples on packaged data: example_moduleviz_gallery.R,
+## example_module_correlation.R, example_single_cell_pseudobulk.R,
+## example_real_timecoursedata.R.)
 ## =============================================================================
 ## Example: several data sets side by side (RNA + ATAC + H3K27ac + H3K27me3)
 ##
@@ -19,6 +23,9 @@ library(ModuleViz)
 set.seed(1)
 
 out_dir <- "path/to/Results"
+if (identical(out_dir, "path/to/Results"))
+  stop("Template script: set the input and output paths at the top before running.",
+       call. = FALSE)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 ## ---- load the layers --------------------------------------------------------

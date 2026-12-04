@@ -131,7 +131,7 @@ dim(rna_mat)
 
 # Build The Sample Metadata
 
-`ModuleViz` needs one row per sample with a sample ID and a **numeric** ordering
+`ModuleViz` needs one row per sample with a sample ID and an ordering
 column. The GEO column names encode everything we need in the pattern
 `<Infection>_P14_Day<d>_<assay>_Rep<n>_S<n>`, so the metadata can be parsed
 straight out of them. Writing this as a function pays off later, because the
@@ -285,7 +285,7 @@ programme is absorbed into its neighbours, so the modules run naive -> naive ->
 naive -> exhausted -> exhausted. Since memory-versus-exhaustion is the
 comparison this study exists to make, k = 5 would hide the result. At k = 6 a
 module with a clear TMEM peak appears (Cluster4 below), and every module still
-has a stability above 0.9.
+has a stability above 0.8.
 
 The elbow is a heuristic; a k that merges two biologically distinct programmes
 is worse than one that splits a module in two. If you want the figure itself to
@@ -313,22 +313,23 @@ obj$stability
 
 ```
 #> <longi>  3000 features x 16 samples,  6 modules (kmeans)
-#>   stability (mean Jaccard): 0.90 - 0.97
-#>     Cluster MeanJaccard     N
-#> 1: Cluster1       0.958   388
-#> 2: Cluster2       0.975   776
-#> 3: Cluster3       0.972   158
-#> 4: Cluster4       0.901   243
-#> 5: Cluster5       0.958  1019
-#> 6: Cluster6       0.968   416
+#>   stability (mean Jaccard): 0.85 - 0.97
+#>     Cluster MeanJaccard     N NFailed
+#> 1: Cluster1       0.966   158       0
+#> 2: Cluster2       0.967   776       0
+#> 3: Cluster3       0.947   388       0
+#> 4: Cluster4       0.848   243       0
+#> 5: Cluster5       0.956   416       0
+#> 6: Cluster6       0.942  1019       0
 ```
 
-Every module has a mean Jaccard above 0.9 under resampling, so all six are
+Every module has a mean Jaccard above 0.8 under resampling, so all six are
 reproducible. Values below roughly 0.6 would mean a module is an artefact of one
 particular clustering run and should not be interpreted.
 
 Modules are automatically renumbered so that `Cluster1` peaks earliest and
-`Cluster6` peaks latest:
+`Cluster6` peaks latest; modules that peak in the same state are ordered rising
+before falling:
 
 ```{r centroids, eval=FALSE}
 cent <- as.matrix(obj$centroids[, -1])
@@ -339,12 +340,12 @@ round(cent, 2)
 
 ```
 #>            TN  TMEM   TEX
-#> Cluster1  0.74 -0.01 -1.48   <- naive-high, lost on activation
+#> Cluster1  0.53 -1.53  0.46   <- down in memory, partly restored in exhaustion
 #> Cluster2  0.92 -0.87 -0.98   <- naive-specific
-#> Cluster3  0.53 -1.53  0.46   <- down in memory, partly restored in exhaustion
+#> Cluster3  0.74 -0.01 -1.48   <- naive-high, lost on activation
 #> Cluster4 -0.83  1.31  0.34   <- memory-specific
-#> Cluster5 -0.92  0.69  1.15   <- shared effector, highest in exhaustion
-#> Cluster6 -0.65 -0.26  1.55   <- exhaustion-specific
+#> Cluster5 -0.65 -0.26  1.55   <- exhaustion-specific
+#> Cluster6 -0.92  0.69  1.15   <- shared effector, highest in exhaustion
 ```
 
 # Check The Modules Against Known Biology
@@ -364,18 +365,18 @@ data.table(Gene = TN_MARKERS,  Module = module_of[TN_MARKERS])
 
 ```
 #>      Gene   Module          #>      Gene   Module
-#> 1:  Pdcd1 Cluster6          #> 1:   Sell Cluster2
-#> 2:    Tox Cluster6          #> 2:   Ccr7 Cluster2
-#> 3: Havcr2 Cluster5          #> 3:   Lef1 Cluster1
-#> 4:   Lag3 Cluster6          #> 4:   Tcf7 Cluster1
-#> 5: Entpd1 Cluster5
-#> 6:  Cd101 Cluster6
-#> 7:  Cd160 Cluster5
+#> 1:  Pdcd1 Cluster5          #> 1:   Sell Cluster2
+#> 2:    Tox Cluster5          #> 2:   Ccr7 Cluster2
+#> 3: Havcr2 Cluster6          #> 3:   Lef1 Cluster3
+#> 4:   Lag3 Cluster5          #> 4:   Tcf7 Cluster3
+#> 5: Entpd1 Cluster6
+#> 6:  Cd101 Cluster5
+#> 7:  Cd160 Cluster6
 ```
 
 Every inhibitory-receptor and exhaustion gene falls in Cluster5 or Cluster6, the
-two exhaustion-peaking modules. Every naive/stemness gene falls in Cluster1 or
-Cluster2, the naive-peaking modules. The clustering recovered the expected
+two exhaustion-peaking modules. Every naive/stemness gene falls in Cluster2 or
+Cluster3, the naive-high modules. The clustering recovered the expected
 programme without being told anything about it.
 
 # Draw The Heatmap
@@ -449,12 +450,12 @@ module_correlation_summary(obj)
 
 ```
 #>     Cluster     N NShown MeanCor
-#> 1: Cluster1   388    388   0.876
+#> 1: Cluster1   158    158   0.829
 #> 2: Cluster2   776    776   0.916
-#> 3: Cluster3   158    158   0.829
+#> 3: Cluster3   388    388   0.876
 #> 4: Cluster4   243    243   0.857
-#> 5: Cluster5  1019   1019   0.931
-#> 6: Cluster6   416    416   0.886
+#> 5: Cluster5   416    416   0.886
+#> 6: Cluster6  1019   1019   0.931
 ```
 
 Every module sits between 0.83 and 0.93, so all six are internally coherent. A value below
@@ -464,7 +465,7 @@ should be split by raising `k`.
 ```{r coherence-heatmap, eval=FALSE}
 module_correlation_heatmap(
   obj,
-  clusters        = "Cluster6",   # the exhaustion-specific module
+  clusters        = "Cluster5",   # the exhaustion-specific module
   # every gene in the module is used by default; printing 416 row names would
   # be unreadable, so only the 15 strongest-signal genes get labelled
   label_top_n     = 15,
@@ -648,7 +649,7 @@ mh
 ```
 #> <multi_longi>  1414 genes x 3 layers (RNA + H3K27ac + H3K27me3),  6 modules
 #>   clustered by: RNA
-#>   stability (mean Jaccard): 0.90 - 0.97
+#>   stability (mean Jaccard): 0.85 - 0.97
 ```
 
 ![RNA, H3K27ac, and H3K27me3 linked by gene](figures/cd8_06_multi_heatmap.jpg)
@@ -668,11 +669,65 @@ multi_lineplot(
 ![Module trajectories across RNA and chromatin](figures/cd8_07_multi_patterns.jpg)
 
 H3K27ac rises and falls with expression in every module. H3K27me3 does not: in
-the naive-high modules (Cluster1, Cluster2) it is gained as expression falls,
+the naive-high modules (Cluster2, Cluster3) it is gained as expression falls,
 and in the memory- and exhaustion-induced modules (Cluster4 to Cluster6) it
 stays close to zero. To cluster on all layers at once instead of on RNA
 alone, pass `cluster_by = "joint"`; a module then groups genes whose expression
 and chromatin trajectories agree.
+
+# Heatmaps And Trajectories On One Page
+
+`multi_overview()` combines the two previous figures. It draws the layer
+heatmaps with their columns grouped by condition, and beside them one panel per
+module with the mean z-score of every layer. `multi_cluster()` builds the
+aligned object once, so the same object can go to any of the three plotting
+functions.
+
+```{r multi-overview, eval=FALSE}
+multi <- multi_cluster(
+  list(RNA = obj, H3K27ac = ac$mat, H3K27me3 = me3$mat),
+  meta       = list(H3K27ac = ac$meta, H3K27me3 = me3$meta),
+  sample_col = "SampleID",
+  time_col   = "StateOrder"
+)
+
+ov <- multi_overview(
+  multi,
+  label_features = c("Tcf7", "Sell", "Ccr7", "Il7r", "Klrg1", "Cx3cr1",
+                     "Pdcd1", "Tox", "Lag3", "Havcr2", "Entpd1", "Cd101"),
+  time_labels    = c("1" = "TN", "2" = "TMEM", "3" = "TEX"),
+  time_title     = "Condition",
+  file = "cd8_multi_overview.png", width = 9.6, height = 6.9
+)
+```
+
+![RNA, H3K27ac, and H3K27me3 modules with their mean trajectories](figures/cd8_08_multi_overview.jpg)
+
+What each part of the call controls:
+
+- `label_features` lists candidate genes; only those among the aligned genes
+  are labelled, at their position in the row order.
+- `time_labels` renames the values of `time_col` (here 1, 2, 3) for the colour
+  bar, the legend, and the x axis of the line panels. `time_title` is the
+  legend title.
+- Modules are titled `C1 (187)`: the short name and the number of genes. Use
+  `module_prefix = NULL` to keep `Cluster1`.
+- The heatmaps use the viridis scale mixed 30% with white (`lighten = 0.3`),
+  which keeps the large labels readable. `zscore_palette = "rdbu"` and
+  `lighten = 0` give the package's standard colours.
+- Lines are dark grey, red, and blue in layer order; `layer_colors` changes
+  them.
+- Text is 16 pt on a 9.6 x 6.9 inch page, sized for a slide or a full-width
+  figure. Lower `fontsize`, `width`, and `height` together for a smaller one.
+
+The plotted values are returned, so the figure can be checked against numbers:
+
+```{r multi-overview-trend, eval=FALSE}
+dcast(ov$trend, Cluster + Layer ~ Time, value.var = "z")
+```
+
+A standalone script that goes from the GEO downloads to this figure is in the
+GitHub repository as `examples/example_cd8_multi_overview.R`.
 
 # Reproducing Everything
 
@@ -695,7 +750,7 @@ is generic. To reuse the workflow you need:
 
 1. A numeric feature-by-sample matrix with feature IDs as rownames.
 2. A metadata table with a sample ID column matching the matrix columns, and a
-   **numeric** ordering column for `time_col` (real time, or an ordinal stage
+   ordering column (numeric, factor or character) for `time_col` (real time, or an ordinal stage
    as here).
 3. Optionally, a `group_col` for a second factor such as genotype or treatment
    arm, which splits the heatmap columns and facets the line plot.

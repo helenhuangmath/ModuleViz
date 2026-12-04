@@ -133,7 +133,7 @@ library(data.table)
 - a metadata table, with one row per sample.
 
 The metadata must contain a sample ID column matching the matrix column names
-and a numeric ordering column. A grouping column is optional and can represent
+and an ordering column (numeric time, a factor in level order, or character in order of first appearance). A grouping column is optional and can represent
 condition, genotype, treatment, cell type, or another factor.
 
 ```r
@@ -189,7 +189,7 @@ obj$stability
 
 Modules are automatically ordered by the time point where each module centroid
 peaks. `Cluster1` is therefore the earliest-peaking module and the last cluster
-is the latest-peaking module.
+is the latest-peaking module. Modules that peak at the same time point are ordered rising before falling. With `group_col`, the peak is read from time-point means pooled over the groups (and over layers for joint multi-layer clustering).
 
 ### Draw The Module Heatmap
 
@@ -207,10 +207,10 @@ longitudinal_heatmap(
 )
 ```
 
-![Longitudinal clustered heatmap](inst/extdata/results/01_longitudinal_clustered_heatmap.png)
+<img src="inst/extdata/results/01_longitudinal_clustered_heatmap.png" alt="Longitudinal clustered heatmap" width="360">
 
 Rows are split by module and ordered from early-peaking to late-peaking
-patterns. Columns are ordered by the numeric time variable and can be split by
+patterns. Columns are ordered by the time variable and can be split by
 the optional grouping variable. Metadata columns are shown as annotation bars.
 
 ### Plot Module Trajectories
@@ -223,7 +223,7 @@ pattern_lineplot(
 )
 ```
 
-![Module line patterns](inst/extdata/results/02_module_line_patterns.png)
+<img src="inst/extdata/results/02_module_line_patterns.png" alt="Module line patterns" width="375">
 
 The line plot shows the mean z-score trajectory for each module and is useful
 for describing module behavior in text.
@@ -319,9 +319,9 @@ Five clustering methods are available through `method`:
 | `"hierarchical"` | Deterministic; `hclust_method` linkage, `dist_method` distance. |
 | `"pam"` | Partitioning around medoids; more robust to outliers. |
 | `"clara"` | PAM on sub-samples; scales to tens of thousands of features. |
-| `"fuzzy"` | Fuzzy c-means; adds a `Membership` score (0-1) per feature. |
+| `"fuzzy"` | Fuzzy clustering (FANNY, `cluster::fanny`); adds a `Membership` score (0-1) per feature. |
 
-Set `dist_method = "correlation"` when trajectory shape is more important than
+Set `dist_method = "correlation"` (honoured by `"hierarchical"`, `"pam"` and `"fuzzy"`; k-means is always Euclidean and CLARA takes `"euclidean"` or `"manhattan"`, with a warning otherwise) when trajectory shape is more important than
 amplitude. `time_col` may be numeric, a factor (level order), or character
 (order of first appearance). A `SummarizedExperiment` can be passed instead of
 `mat` and `meta`; its `colData` is used as the sample metadata.
@@ -519,6 +519,29 @@ symbols and the other layers take the text after the last underscore
 `gene_set = "reference"` keeps all genes of the reference layer, drawing
 missing layers in grey.
 
+### `multi_overview()`
+
+`multi_overview()` puts the layer heatmaps and the module trajectories on one
+page: one heatmap panel per layer with the columns split by time point or
+condition, one line panel per module with the mean z-score of every layer, and
+a single legend row. It takes the same input as `multi_heatmap()`.
+
+```r
+multi_overview(
+    res,
+    label_features = c("Gene001", "Gene031"),
+    time_title = "Hour",
+    file = "multi_overview.png", width = 9.6, height = 6.9
+)
+```
+
+The defaults (16 pt text on a 9.6 x 6.9 inch page) suit a slide or a
+full-width figure; lower `fontsize` together with `width` and `height` for a
+smaller one. `lighten` mixes the palettes with white (0 keeps them unchanged),
+`layer_colors` sets the line colours, and the plotted module means are returned
+in `$trend`. See [Published Data Example](#published-data-example) for the
+result on real data.
+
 ### `write_memberships()`
 
 `write_memberships()` exports module assignments and, by default, module
@@ -637,7 +660,7 @@ dual_heatmap(
 )
 ```
 
-![RNA ATAC side-by-side heatmap](inst/extdata/results/03_rna_atac_side_by_side_heatmap.png)
+<img src="inst/extdata/results/03_rna_atac_side_by_side_heatmap.png" alt="RNA ATAC side-by-side heatmap" width="510">
 
 When multiple secondary features map to one gene, `aggregate = "mean"` averages
 them and `aggregate = "top"` keeps the strongest feature.
@@ -677,13 +700,13 @@ multi_heatmap(
 multi_lineplot(multi, file = "multi_lineplot.pdf")
 ```
 
-![RNA, ATAC, H3K27ac, and H3K27me3 heatmap](inst/extdata/results/06_multi_heatmap.png)
+<img src="inst/extdata/results/06_multi_heatmap.png" alt="RNA, ATAC, H3K27ac, and H3K27me3 heatmap" width="720">
 
 Each panel is one data type; every row is one gene across all four layers, in
 the RNA module order. One z-score legend covers every panel, and each panel
 keeps its own sample annotation bars.
 
-![Module trajectories in every layer](inst/extdata/results/07_multi_lineplot.png)
+<img src="inst/extdata/results/07_multi_lineplot.png" alt="Module trajectories in every layer" width="460">
 
 `multi_lineplot()` draws one line per layer in each module. Here ATAC and
 H3K27ac follow expression and H3K27me3 runs opposite to it, as simulated.
@@ -694,7 +717,7 @@ Useful options:
   module groups genes whose expression and chromatin trajectories agree.
 - `gene_set = "reference"` keeps every gene of the reference layer and draws
   layers without that gene in grey.
-- `layer_gap` sets the space between panels (10 mm by default).
+- `layer_gap` sets the space between panels (5 mm by default).
 
 ## Module Coherence
 
@@ -713,7 +736,7 @@ module_correlation_heatmap(
 )
 ```
 
-![CD8 module correlation heatmap](vignettes/figures/cd8_05_module_correlation.png)
+<img src="docs/assets/figures/cd8_05_module_correlation.png" alt="CD8 module correlation heatmap" width="380">
 
 A coherent module appears as a high-correlation block. Visible sub-blocks can
 indicate that the module should be split by increasing `k`.
@@ -725,11 +748,11 @@ published-data workflow using RNA-seq and CUT&RUN data from memory and
 exhausted CD8 T cells. RNA-seq defines the modules, and H3K27ac and H3K27me3
 signal is aligned to those modules by gene.
 
-![CD8 module heatmap](vignettes/figures/cd8_01_module_heatmap.png)
+<img src="docs/assets/figures/cd8_01_module_heatmap.png" alt="CD8 module heatmap" width="360">
 
-![CD8 module patterns](vignettes/figures/cd8_03_module_patterns.png)
+<img src="docs/assets/figures/cd8_03_module_patterns.png" alt="CD8 module patterns" width="290">
 
-![CD8 RNA versus H3K27ac heatmap](vignettes/figures/cd8_04_rna_vs_h3k27ac.png)
+<img src="docs/assets/figures/cd8_04_rna_vs_h3k27ac.png" alt="CD8 RNA versus H3K27ac heatmap" width="470">
 
 All three layers in one figure with `multi_heatmap()`:
 
@@ -745,13 +768,41 @@ mh <- multi_heatmap(
 multi_lineplot(mh, time_labels = c("1" = "TN", "2" = "TMEM", "3" = "TEX"))
 ```
 
-![CD8 RNA, H3K27ac, and H3K27me3 heatmap](vignettes/figures/cd8_06_multi_heatmap.png)
+<img src="docs/assets/figures/cd8_06_multi_heatmap.png" alt="CD8 RNA, H3K27ac, and H3K27me3 heatmap" width="595">
 
-![CD8 module trajectories across RNA and chromatin](vignettes/figures/cd8_07_multi_patterns.png)
+<img src="docs/assets/figures/cd8_07_multi_patterns.png" alt="CD8 module trajectories across RNA and chromatin" width="510">
 
 H3K27ac rises and falls with expression in every module. H3K27me3 is gained as
 expression falls in the naive-high modules and stays close to zero in the
 memory- and exhaustion-induced modules.
+
+`multi_overview()` combines both views in one figure: the three heatmaps with
+their columns grouped by condition, and beside them the mean z-score of each
+layer in every module.
+
+```r
+multi <- multi_cluster(
+    list(RNA = obj, H3K27ac = ac$mat, H3K27me3 = me3$mat),
+    meta = list(H3K27ac = ac$meta, H3K27me3 = me3$meta),
+    sample_col = "SampleID", time_col = "StateOrder"
+)
+multi_overview(
+    multi,
+    label_features = c("Tcf7", "Sell", "Ccr7", "Il7r", "Klrg1", "Cx3cr1",
+                       "Pdcd1", "Tox", "Lag3", "Havcr2", "Entpd1", "Cd101"),
+    time_labels = c("1" = "TN", "2" = "TMEM", "3" = "TEX"),
+    time_title = "Condition",
+    file = "RNA_H3K27ac_H3K27me3_modules.png", width = 9.6, height = 6.9
+)
+```
+
+<img src="docs/assets/figures/cd8_08_multi_overview.png" alt="CD8 RNA, H3K27ac, and H3K27me3 modules with module trajectories" width="720">
+
+Rows are the 1,414 differentially expressed genes that carry a peak of both
+marks, in six RNA modules (C1 to C6, gene counts in brackets). Labelled genes
+are shown where they fall in the row order. The script
+`examples/example_cd8_multi_overview.R` produces this figure from the GEO
+downloads in one run.
 
 ## Single-Cell Data
 
@@ -799,9 +850,9 @@ pattern_lineplot(obj_sc)
 
 A complete script is in `examples/example_single_cell_pseudobulk.R`.
 
-![Single-cell pseudobulk heatmap](inst/extdata/results/04_single_cell_pseudobulk_heatmap.png)
+<img src="inst/extdata/results/04_single_cell_pseudobulk_heatmap.png" alt="Single-cell pseudobulk heatmap" width="595">
 
-![Single-cell pseudobulk line patterns](inst/extdata/results/05_single_cell_pseudobulk_patterns.png)
+<img src="inst/extdata/results/05_single_cell_pseudobulk_patterns.png" alt="Single-cell pseudobulk line patterns" width="425">
 
 ## Public Time-Course Data
 

@@ -20,7 +20,9 @@ load_real_timecourse_example(dataset = c("sorghum_leaf", "sorghum_root",
 \item{genotype, condition}{Optional filters for sorghum datasets.}
 \item{group}{Optional filter for influenza groups.}
 \item{min_week}{Minimum sorghum week retained.}
-\item{log_transform}{Use \code{log2(x + 1)} before feature selection.}
+\item{log_transform}{Use \code{log2(x + 1)} before feature selection. Applies to
+the sorghum RNA-seq counts only; the influenza microarray values are already
+on a log2 scale and are returned as they are.}
 }
 \value{
 \code{available_real_timecourse_datasets()} returns a data table. 

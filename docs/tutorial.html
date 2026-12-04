@@ -159,7 +159,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li>a numeric matrix, with features in rows and samples in columns;</li>
 <li>a metadata table, with one row per sample.</li>
 </ul>
-<p>The metadata must contain a sample ID column matching the matrix column names and a numeric ordering column. A grouping column is optional and can represent condition, genotype, treatment, cell type, or another factor.</p>
+<p>The metadata must contain a sample ID column matching the matrix column names and an ordering column (numeric time, a factor in level order, or character in order of first appearance). A grouping column is optional and can represent condition, genotype, treatment, cell type, or another factor.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(mat)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(meta)</span></code></pre></div>
 <p>Values are z-scored by row inside <code>longitudinal_cluster()</code> unless <code>is_zscore = TRUE</code> is supplied. Feature selection should be done upstream, using differential analysis, a variance filter, or another criterion suitable for the experiment.</p>
@@ -192,7 +192,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>obj</span>
 <span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>obj<span class="sc">$</span>stability</span></code></pre></div>
-<p>Modules are automatically ordered by the time point where each module centroid peaks. <code>Cluster1</code> is therefore the earliest-peaking module and the last cluster is the latest-peaking module.</p>
+<p>Modules are automatically ordered by the time point where each module centroid peaks. <code>Cluster1</code> is therefore the earliest-peaking module and the last cluster is the latest-peaking module. Modules that peak at the same time point are ordered rising before falling. With <code>group_col</code>, the peak is read from time-point means pooled over the groups (and over layers for joint multi-layer clustering).</p>
 <h3 id="draw-the-module-heatmap">Draw The Module Heatmap</h3>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">longitudinal_heatmap</span>(</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    obj,</span>
@@ -205,15 +205,17 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">width =</span> <span class="dv">5</span>,</span>
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">height =</span> <span class="fl">6.5</span></span>
 <span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p><img src="assets/results/01_longitudinal_clustered_heatmap.png" alt="Longitudinal clustered heatmap" /></p>
-<p>Rows are split by module and ordered from early-peaking to late-peaking patterns. Columns are ordered by the numeric time variable and can be split by the optional grouping variable. Metadata columns are shown as annotation bars.</p>
+<img src="assets/results/01_longitudinal_clustered_heatmap.png" alt="Longitudinal clustered heatmap" width="360">
+
+<p>Rows are split by module and ordered from early-peaking to late-peaking patterns. Columns are ordered by the time variable and can be split by the optional grouping variable. Metadata columns are shown as annotation bars.</p>
 <h3 id="plot-module-trajectories">Plot Module Trajectories</h3>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pattern_lineplot</span>(</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    obj,</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">palette =</span> <span class="st">&quot;set2&quot;</span>,</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">file =</span> <span class="st">&quot;moduleviz_patterns.pdf&quot;</span></span>
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p><img src="assets/results/02_module_line_patterns.png" alt="Module line patterns" /></p>
+<img src="assets/results/02_module_line_patterns.png" alt="Module line patterns" width="375">
+
 <p>The line plot shows the mean z-score trajectory for each module and is useful for describing module behavior in text.</p>
 <h3 id="export-module-tables">Export Module Tables</h3>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_memberships</span>(obj, <span class="at">prefix =</span> <span class="st">&quot;moduleviz&quot;</span>)</span></code></pre></div>

@@ -1,3 +1,7 @@
+## TEMPLATE - edit the paths below; not runnable as shipped.
+## (Runnable examples on packaged data: example_moduleviz_gallery.R,
+## example_module_correlation.R, example_single_cell_pseudobulk.R,
+## example_real_timecoursedata.R.)
 ## =============================================================================
 ## Example: single-omics longitudinal analysis (e.g. one ATAC or RNA time course)
 ##
@@ -22,6 +26,9 @@ set.seed(1)
 ## ---- paths ------------------------------------------------------------------
 in_dir  <- "path/to/inputs"
 out_dir <- "path/to/Results"
+if (identical(out_dir, "path/to/Results"))
+  stop("Template script: set the input and output paths at the top before running.",
+       call. = FALSE)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 counts_file <- file.path(in_dir, "NormRC_DESeq2_filtered.txt")  # feature x sample

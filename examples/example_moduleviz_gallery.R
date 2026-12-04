@@ -9,6 +9,8 @@
 ##   5. module trajectories in every layer (multi_lineplot)
 ## =============================================================================
 
+## draw nothing to the default device (no stray Rplots.pdf in the package root)
+if (!interactive()) grDevices::pdf(NULL)
 library(ModuleViz)
 
 data("heatmap_example")

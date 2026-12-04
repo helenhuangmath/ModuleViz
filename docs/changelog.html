@@ -124,6 +124,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <h2 id="moduleviz-100">ModuleViz 1.0.0</h2>
 <h3 id="new-features">New features</h3>
 <ul>
+<li><strong>One-page multi-omics overview.</strong> <code>multi_overview()</code> draws the layer heatmaps of a <code>multi_longi</code> object with their columns grouped by time point or condition, a column of line panels with the mean z-score of every layer in each module, and one shared legend row. The plotted means are returned in <code>$trend</code>. <code>examples/example_cd8_multi_overview.R</code> reproduces the RNA + H3K27ac + H3K27me3 figure of the CD8 T cell vignette from the GEO downloads.</li>
 <li><strong>Single-cell data.</strong> <code>pseudobulk_cells()</code> summarises a <code>SingleCellExperiment</code>, a <code>Seurat</code> object, or a (sparse) count matrix with per-cell metadata into pseudobulk profiles by sample, cell type, condition, and time point, returning a <code>SummarizedExperiment</code> that <code>longitudinal_cluster()</code> accepts directly. Counts are summed and converted to log2 CPM (<code>fun = "sum"</code>), or log-normalised values are averaged (<code>fun = "mean"</code>). <code>n_bins</code> cuts a continuous ordering such as pseudotime into bins for data without discrete time points.</li>
 <li><strong>Bioconductor containers.</strong> <code>longitudinal_cluster()</code>, <code>run_longitudinal()</code>, and the layers of <code>multi_cluster()</code> accept a <code>SummarizedExperiment</code>; sample metadata is taken from <code>colData</code> and the assay is chosen with <code>assay</code>.</li>
 <li><strong>Module enrichment.</strong> <code>module_enrichment()</code> tests every module of a <code>longi</code> or <code>multi_longi</code> object for over-representation of user-supplied gene sets (a named list, a two-column data frame, or a GMT file) with a hypergeometric test. <code>longitudinal_heatmap()</code>, <code>multi_heatmap()</code>, and <code>dual_heatmap()</code> gain <code>enrichment</code>, which prints the top terms beside each module (<code>enrichment_top_n</code>, <code>enrichment_padj</code>, <code>enrichment_fontsize</code>). <code>enrichment_dotplot()</code> draws the same table as a dot plot.</li>
@@ -136,17 +137,25 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 </ul>
 <h3 id="bug-fixes">Bug fixes</h3>
 <ul>
-<li><code>aggregate_replicates = TRUE</code> no longer turns a non-numeric time column into <code>NA</code>, no longer breaks on group names containing <code>|</code>, and now keeps every metadata column that is constant within a group-by-time cell instead of dropping all but the sample, group, and time columns.</li>
-<li><code>pattern_lineplot()</code> showed integer codes on the x axis for non-numeric time points without a group column, and <code>NA</code> with one; both now show the labels in order.</li>
-<li>Sample IDs that are numbers or factors were used as column positions rather than names when reordering the matrix.</li>
-<li><code>dist_method = "correlation"</code> failed when a feature was constant (undefined correlation); such features are now treated as uncorrelated.</li>
-<li><code>choose_k()</code> failed for a single candidate <code>k</code> or when no <code>k</code> in <code>k_range</code> was usable; its plot title no longer says "k-means" for other methods.</li>
-<li>Clustering with <code>k</code> equal to one or to the number of features, a single time point, or a module that is empty at one time point no longer errors.</li>
-<li><code>resolve_labels()</code> matched explicit features by substring before trying a whole-token match, so <code>"Il2"</code> also labelled <code>Il2ra</code> and <code>Il21</code>; unmatched features are now reported.</li>
-<li><code>multi_lineplot()</code> failed when layers stored time in different types.</li>
-<li>Random-number use no longer changes the session's RNG state: <code>seed</code> is applied locally, and <code>seed = NULL</code> defers to the caller's <code>set.seed()</code>.</li>
-<li>Features with missing or non-finite values are reported when dropped, and missing metadata columns, duplicated sample IDs, missing time values, and non-numeric input now produce clear errors.</li>
-<li><code>.Rbuildignore</code> patterns were double-escaped and did not match, so <code>docs/</code> and local build artifacts were included in the source tarball.</li>
+<li><p><code>multi_cluster()</code> (and <code>multi_heatmap()</code> / <code>dual_heatmap()</code> on a list of layers) sorted the columns of raw-matrix layers alphabetically when the time column was character, so a layer could be drawn in a different column order from the clustering layer, and <code>cluster_by = "joint"</code> ordered the modules on that alphabetical time axis. Raw layers now use the same order as <code>longitudinal_cluster()</code>: numeric time, factor levels, or order of first appearance. <code>multi_lineplot()</code> keeps that order as well.</p></li>
+<li><p><code>load_real_timecourse_example("influenza_mouse")</code> no longer applies <code>log2(x + 1)</code> to the microarray values, which are already on a log2 scale; the second transform produced <code>NaN</code> for negative values and those features were then dropped. <code>log_transform</code> now applies to the sorghum counts only.</p></li>
+<li><p>Heatmap time labels (<code>column_labels = "time"</code>) are printed for the first column of every group; the label was dropped when a group started on the time point the previous group ended on.</p></li>
+<li><p>Modules peaking at the same time point are now numbered rising before falling, as documented (the tie-break was reversed). Module numbers can change where two modules share a peak.</p></li>
+<li><p><code>dist_method</code> is no longer silently ignored: k-means (always Euclidean) and CLARA (<code>"euclidean"</code> or <code>"manhattan"</code> only) warn when given another distance, <code>params$dist_method</code> records the distance actually used, and <code>choose_k()</code> computes the silhouette on that distance.</p></li>
+<li><p><code>cluster_stability()</code> no longer scores a failed re-clustering as a single cluster. Failed resamples are excluded from <code>MeanJaccard</code>, counted in a new <code>NFailed</code> column and reported in a warning.</p></li>
+<li><p><code>method = "fuzzy"</code> now warns when FANNY does not converge. The method is <code>cluster::fanny</code> (fuzzy analysis clustering), not fuzzy c-means as earlier entries say.</p></li>
+<li><p><code>module_correlation_heatmap()</code> uses all features by default (<code>max_genes = Inf</code>) and labels the 15 strongest (<code>label_top_n = 15</code>).</p></li>
+<li><p><code>aggregate_replicates = TRUE</code> no longer turns a non-numeric time column into <code>NA</code>, no longer breaks on group names containing <code>|</code>, and now keeps every metadata column that is constant within a group-by-time cell instead of dropping all but the sample, group, and time columns.</p></li>
+<li><p><code>pattern_lineplot()</code> showed integer codes on the x axis for non-numeric time points without a group column, and <code>NA</code> with one; both now show the labels in order.</p></li>
+<li><p>Sample IDs that are numbers or factors were used as column positions rather than names when reordering the matrix.</p></li>
+<li><p><code>dist_method = "correlation"</code> failed when a feature was constant (undefined correlation); such features are now treated as uncorrelated.</p></li>
+<li><p><code>choose_k()</code> failed for a single candidate <code>k</code> or when no <code>k</code> in <code>k_range</code> was usable; its plot title no longer says "k-means" for other methods.</p></li>
+<li><p>Clustering with <code>k</code> equal to one or to the number of features, a single time point, or a module that is empty at one time point no longer errors.</p></li>
+<li><p><code>resolve_labels()</code> matched explicit features by substring before trying a whole-token match, so <code>"Il2"</code> also labelled <code>Il2ra</code> and <code>Il21</code>; unmatched features are now reported.</p></li>
+<li><p><code>multi_lineplot()</code> failed when layers stored time in different types.</p></li>
+<li><p>Random-number use no longer changes the session's RNG state: <code>seed</code> is applied locally, and <code>seed = NULL</code> defers to the caller's <code>set.seed()</code>.</p></li>
+<li><p>Features with missing or non-finite values are reported when dropped, and missing metadata columns, duplicated sample IDs, missing time values, and non-numeric input now produce clear errors.</p></li>
+<li><p><code>.Rbuildignore</code> patterns were double-escaped and did not match, so <code>docs/</code> and local build artifacts were included in the source tarball.</p></li>
 </ul>
 <h3 id="package">Package</h3>
 <ul>

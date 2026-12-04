@@ -2,6 +2,12 @@
 
 ## New features
 
+* **One-page multi-omics overview.** `multi_overview()` draws the layer
+  heatmaps of a `multi_longi` object with their columns grouped by time point
+  or condition, a column of line panels with the mean z-score of every layer in
+  each module, and one shared legend row. The plotted means are returned in
+  `$trend`. `examples/example_cd8_multi_overview.R` reproduces the RNA +
+  H3K27ac + H3K27me3 figure of the CD8 T cell vignette from the GEO downloads.
 * **Single-cell data.** `pseudobulk_cells()` summarises a
   `SingleCellExperiment`, a `Seurat` object, or a (sparse) count matrix with
   per-cell metadata into pseudobulk profiles by sample, cell type, condition,
@@ -52,6 +58,36 @@
   `.png`.
 
 ## Bug fixes
+
+* `multi_cluster()` (and `multi_heatmap()` / `dual_heatmap()` on a list of
+  layers) sorted the columns of raw-matrix layers alphabetically when the time
+  column was character, so a layer could be drawn in a different column order
+  from the clustering layer, and `cluster_by = "joint"` ordered the modules on
+  that alphabetical time axis. Raw layers now use the same order as
+  `longitudinal_cluster()`: numeric time, factor levels, or order of first
+  appearance. `multi_lineplot()` keeps that order as well.
+* `load_real_timecourse_example("influenza_mouse")` no longer applies
+  `log2(x + 1)` to the microarray values, which are already on a log2 scale;
+  the second transform produced `NaN` for negative values and those features
+  were then dropped. `log_transform` now applies to the sorghum counts only.
+* Heatmap time labels (`column_labels = "time"`) are printed for the first
+  column of every group; the label was dropped when a group started on the
+  time point the previous group ended on.
+* Modules peaking at the same time point are now numbered rising before
+  falling, as documented (the tie-break was reversed). Module numbers can
+  change where two modules share a peak.
+* `dist_method` is no longer silently ignored: k-means (always Euclidean) and
+  CLARA (`"euclidean"` or `"manhattan"` only) warn when given another distance,
+  `params$dist_method` records the distance actually used, and `choose_k()`
+  computes the silhouette on that distance.
+* `cluster_stability()` no longer scores a failed re-clustering as a single
+  cluster. Failed resamples are excluded from `MeanJaccard`, counted in a new
+  `NFailed` column and reported in a warning.
+* `method = "fuzzy"` now warns when FANNY does not converge. The method is
+  `cluster::fanny` (fuzzy analysis clustering), not fuzzy c-means as earlier
+  entries say.
+* `module_correlation_heatmap()` uses all features by default
+  (`max_genes = Inf`) and labels the 15 strongest (`label_top_n = 15`).
 
 * `aggregate_replicates = TRUE` no longer turns a non-numeric time column into
   `NA`, no longer breaks on group names containing `|`, and now keeps every

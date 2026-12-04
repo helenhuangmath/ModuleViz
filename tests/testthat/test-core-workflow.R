@@ -17,7 +17,7 @@ test_that("example data can be clustered and summarized", {
   expect_equal(nrow(obj$z), nrow(heatmap_example$mat))
   expect_equal(length(levels(obj$cluster)), 4)
   expect_named(obj$membership, c("ID", "Cluster", "MaxAbsZ"))
-  expect_named(obj$stability, c("Cluster", "MeanJaccard", "N"))
+  expect_named(obj$stability, c("Cluster", "MeanJaccard", "N", "NFailed"))
 })
 
 test_that("choose_k returns diagnostics and a suggested k", {
@@ -130,6 +130,43 @@ test_that("joint clustering and the multi-omics plots run", {
   expect_s3_class(multi_lineplot(x), "ggplot")
   expect_error(multi_cluster(multi_layers(), cluster_by = "joint"),
                "time column")
+})
+
+test_that("multi_overview draws the layers with their module trajectories", {
+  data("heatmap_example", package = "ModuleViz")
+  x <- multi_cluster(multi_layers(), meta = heatmap_example$meta,
+                     sample_col = "SampleID", time_col = "TimeHr",
+                     k = 4, stability = FALSE)
+  f <- tempfile(fileext = ".png")
+  res <- multi_overview(x, label_features = "Gene010", time_title = "Hour",
+                        fontsize = 11, file = f)
+  expect_true(file.exists(f) && file.size(f) > 10000)
+  expect_s3_class(res, "multi_longi")
+  expect_s4_class(res$heatmap, "HeatmapList")
+
+  ## one mean per layer x module x time point, equal to the plain average
+  n_time <- length(unique(heatmap_example$meta$TimeHr))
+  expect_equal(nrow(res$trend), length(x$layers) * nlevels(x$cluster) * n_time)
+  L  <- x$layers$ATAC
+  tp <- L$meta$TimeHr[match(colnames(L$z), L$meta$SampleID)]
+  want <- mean(L$z[x$cluster == "Cluster2", tp == min(tp)])
+  tr   <- as.data.frame(res$trend)
+  got  <- tr$z[tr$Layer == "ATAC" & tr$Cluster == "Cluster2" &
+                 tr$Time == as.character(min(tp))]
+  expect_equal(got, want)
+
+  ## time labels rename the conditions; a list of layers is clustered first
+  lab <- setNames(paste0("h", sort(unique(tp))), sort(unique(tp)))
+  r2 <- with_null_device(multi_overview(
+    multi_layers(), meta = heatmap_example$meta, sample_col = "SampleID",
+    time_col = "TimeHr", k = 4, stability = FALSE, time_labels = lab,
+    zscore_palette = "rdbu", lighten = 0, module_prefix = NULL))
+  expect_setequal(r2$trend$Time, unname(lab))
+
+  ## a layer without sample metadata cannot be split by time point
+  bad <- x
+  bad$layers$ATAC$meta <- NULL
+  expect_error(multi_overview(bad), "time column")
 })
 
 test_that("dual_heatmap matches the two-layer multi-omics result", {

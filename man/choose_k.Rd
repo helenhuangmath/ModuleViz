@@ -13,7 +13,7 @@ choose_k(z, k_range = 2:20, method = "kmeans", nstart = 25,
 \arguments{
 \item{z}{Row-z-scored matrix.}
 \item{k_range}{Integer vector of module counts to test.}
-\item{method, nstart, hclust_method, dist_method, seed}{Clustering controls, as in \code{\link{longitudinal_cluster}}.}
+\item{method, nstart, hclust_method, dist_method, seed}{Clustering controls, as in \code{\link{longitudinal_cluster}}. The silhouette is computed on the distance the method actually uses (Euclidean for k-means).}
 \item{file}{Optional PDF diagnostic plot path.}
 \item{chosen_k}{Optional module count actually used downstream. When supplied it
 is drawn as a solid line beside the dashed elbow, keeping the diagnostic figure
