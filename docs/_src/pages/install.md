@@ -1,4 +1,4 @@
-`ModuleViz` @VERSION@ is installed from GitHub. It needs R 4.3 or later.
+`ModuleViz` is installed from GitHub. It needs R 4.3 or later.
 
 ## Install from GitHub
 

@@ -1,5 +1,5 @@
 ---
-title: "ModuleViz: an R package for temporal module discovery and visualization in longitudinal omics data"
+title: "ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs"
 author:
 - name: Hua Huang
   email: helenhuang.math@gmail.com
@@ -27,7 +27,7 @@ abstract: |
   supported through pseudobulk summaries. This vignette is the complete user
   guide.
 vignette: >
-  %\VignetteIndexEntry{ModuleViz: an R package for temporal module discovery and visualization in longitudinal omics data}
+  %\VignetteIndexEntry{ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

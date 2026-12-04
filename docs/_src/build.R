@@ -99,6 +99,7 @@ in_fence <- function(lines) {
 
 ## Body of one "## <name>" README section (without its heading line).
 readme_lines <- readLines(file.path(root, "README.md"), warn = FALSE)
+readme_title <- sub("^# ", "", readme_lines[1])
 readme_fenced <- in_fence(readme_lines)
 readme_section <- function(name) {
     h2 <- which(grepl("^## ", readme_lines) & !readme_fenced)
@@ -172,7 +173,7 @@ for (p in pages) {
         res <- pandoc(fix_paths(md))
     } else if (!is.null(p$file)) {
         md <- readLines(file.path(src, "pages", p$file), warn = FALSE)
-        md <- gsub("@VERSION@", version, md, fixed = TRUE)
+        md <- gsub("@SITE_TITLE@", readme_title, md, fixed = TRUE)
         res <- pandoc(md)
     } else if (isTRUE(p$news)) {
         md <- readLines(file.path(root, "NEWS.md"), warn = FALSE)
@@ -249,7 +250,7 @@ built[["reference/index"]] <- list(
     id = "reference/index", title = "Function reference", toc = "",
     body = paste0(
         "<p>One page per help topic, generated from the package's ",
-        "<code>man/</code> files (version ", esc(version), "). Each page ",
+        "<code>man/</code> files. Each page ",
         "lists usage, arguments, return value, and runnable examples. The ",
         "same pages are available in R with <code>?topic</code>.</p>\n",
         "<p>For worked examples of each function, see the ",
@@ -325,12 +326,10 @@ for (i in seq_along(ids)) {
                 cls, prefix, ids[j], esc(all_pages[[j]]$title), label)
     }
     html <- fill(shell, list(
-        TITLE = if (is_home) "ModuleViz documentation" else
-            paste0(esc(p$title), " &mdash; ModuleViz ", esc(version),
-                   " documentation"),
+        TITLE = if (is_home) esc(readme_title) else
+            paste0(esc(p$title), " &mdash; ModuleViz documentation"),
         H1 = if (is_home) "" else paste0("<h1>", esc(p$title), "</h1>"),
         ROOT = prefix,
-        VERSION = esc(version),
         REPO = repo,
         NAV = nav_html(p$id, prefix),
         CRUMBS = if (is_home) "" else paste0(" &raquo; ", crumbs),
