@@ -1,4 +1,4 @@
-# ModuleViz: an R package for temporal module discovery and visualization in longitudinal omics data
+# ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs
 
 #### Hua Huang
 
