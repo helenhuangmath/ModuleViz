@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ModuleViz documentation</title>
+<title>ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs</title>
 <link rel="stylesheet" href="site.css">
 <style>
 
@@ -78,7 +78,6 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <nav class="side" aria-label="Documentation">
   <div class="side-head">
     <a class="brand" href="index.html">ModuleViz</a>
-    <div class="version">1.0.0</div>
     <input id="search" type="search" placeholder="Search docs" aria-label="Search docs" autocomplete="off">
   </div>
   <div id="search-results" class="search-results" hidden></div>
@@ -108,24 +107,31 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
     <article>
 
 
-<h1 id="moduleviz-temporal-module-discovery-and-visualization-for-longitudinal-omics">ModuleViz: temporal module discovery and visualization for longitudinal omics</h1>
-<p class="badges">
-<img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-blue">
-<img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green">
-<img alt="R 4.3 or later" src="https://img.shields.io/badge/R-%E2%89%A5%204.3-276DC3">
-<img alt="Built on ComplexHeatmap" src="https://img.shields.io/badge/built%20on-ComplexHeatmap-orange">
-</p>
-
-<p>Latest release:</p>
-<ul>
-<li>GitHub: <a href="https://github.com/helenhuangmath/ModuleViz">helenhuangmath/ModuleViz</a>, version 1.0.0</li>
-</ul>
+<h1 id="moduleviz-identification-and-characterization-of-dynamic-gene-regulatory-programs">ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs</h1>
 <h2 id="introduction">Introduction</h2>
-<p><code>ModuleViz</code> is an R package for clustering and visualizing longitudinal high-throughput omics data. It works on feature-by-sample matrices from RNA-seq, ATAC-seq, CUT&amp;RUN, pseudobulk single-cell summaries, and related time-course or ordered-state experiments.</p>
-<p>The question it answers is: which genes, peaks, or other features follow similar patterns along an ordered biological axis? The axis can be clock time, treatment dose, differentiation state, disease stage, exhaustion state, or any other ordering you supply.</p>
-<p><code>ModuleViz</code> takes a numeric matrix and a sample metadata table, z-scores each feature, clusters features into temporal modules, orders the modules from early-peaking to late-peaking, and draws the result as heatmaps, module trajectory plots, multi-omics heatmaps, and module coherence diagnostics. Heatmaps are drawn with <a href="https://bioconductor.org/packages/ComplexHeatmap/">ComplexHeatmap</a>, so the package fits into Bioconductor workflows.</p>
-<p><img src="assets/results/01_longitudinal_clustered_heatmap.png" alt="Longitudinal module heatmap: rows split into temporal modules, columns ordered by time" /></p>
-<h2 id="changes-for-moduleviz-100">Changes for ModuleViz 1.0.0</h2>
+<p><strong>ModuleViz</strong> is an R package designed to identify, characterize, and visualize dynamic gene regulatory programs from longitudinal and multi-condition omics data, including RNA-seq, ATAC-seq, CUT&amp;RUN, and pseudobulk single-cell data.</p>
+<p>ModuleViz identifies coordinated molecular modules based on shared activity patterns across time points, differentiation stages, disease progression, or other user-defined biological axes. It integrates module discovery, temporal ordering, trajectory visualization, multi-omics characterization, and module coherence assessment within a unified analytical framework. By connecting dynamic molecular patterns with functional annotations and complementary epigenomic information, ModuleViz facilitates the identification of biological pathways and candidate transcriptional regulators underlying cellular dynamics and disease progression.</p>
+<p>The main functions are:</p>
+<ul>
+<li><code>longitudinal_cluster()</code>: cluster features into ordered temporal modules.</li>
+<li><code>longitudinal_heatmap()</code>: draw annotated module heatmaps.</li>
+<li><code>pattern_lineplot()</code>: plot mean module trajectories.</li>
+<li><code>multi_cluster()</code> / <code>multi_heatmap()</code>: align any number of omics layers by gene, such as RNA + ATAC + H3K27ac + H3K27me3, and cluster them from one reference layer or jointly across all layers.</li>
+<li><code>multi_lineplot()</code>: plot each module's trajectory in every layer.</li>
+<li><code>dual_heatmap()</code>: the two-layer shortcut that aligns ATAC or CUT&amp;RUN to RNA-defined modules.</li>
+<li><code>module_enrichment()</code> / <code>enrichment_dotplot()</code>: test modules for gene-set enrichment and print the top terms beside each module of a heatmap.</li>
+<li><code>pseudobulk_cells()</code>: summarise single-cell data (<code>SingleCellExperiment</code>, <code>Seurat</code>, or a count matrix) into pseudobulk profiles for the same workflow.</li>
+<li><code>module_correlation_heatmap()</code>: inspect gene-gene correlation within modules.</li>
+<li><code>module_correlation_summary()</code>: summarize within-module coherence.</li>
+<li><code>choose_k()</code>: calculate module-number diagnostics.</li>
+<li><code>cluster_stability()</code>: estimate module reproducibility by resampling.</li>
+<li><code>write_memberships()</code>: export feature-to-module tables and module summaries.</li>
+<li><code>run_longitudinal()</code>: run clustering, plotting, and export in one call.</li>
+</ul>
+<p><img src="assets/figures/cd8_08_multi_overview.png" alt="CD8 T cell RNA, H3K27ac, and H3K27me3 module heatmaps and their mean trajectories" /></p>
+<p><a href="cd8.html">See the published CD8 T cell example</a>.</p>
+<p><img src="assets/results/01_longitudinal_clustered_heatmap.png" alt="Longitudinal module heatmap with features grouped into temporal modules and samples ordered by time" /></p>
+<h2 id="features">Features</h2>
 <ul>
 <li><strong>Single-cell input.</strong> <code>pseudobulk_cells()</code> summarises a <code>SingleCellExperiment</code>, a <code>Seurat</code> object, or a count matrix into pseudobulk profiles.</li>
 <li><strong>Bioconductor containers.</strong> A <code>SummarizedExperiment</code> can be passed wherever a matrix and metadata table are expected.</li>
@@ -289,7 +295,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>After installation, get the citation from R:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">&quot;ModuleViz&quot;</span>)</span></code></pre></div>
 <blockquote>
-<p>Huang H (2026). <em>ModuleViz: an R package for temporal module discovery and visualization in longitudinal omics data</em>. R package version 1.0.0, <a href="https://github.com/helenhuangmath/ModuleViz">https://github.com/helenhuangmath/ModuleViz</a>.</p>
+<p>Huang H (2026). <em>ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs</em>, <a href="https://github.com/helenhuangmath/ModuleViz">https://github.com/helenhuangmath/ModuleViz</a>.</p>
 </blockquote>
 <h2 id="other-useful-links">Other useful links</h2>
 <ul>
@@ -303,7 +309,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
     <footer>
       <div class="prevnext"><a class="btn next" href="install.html" title="Install ModuleViz">Next &rarr;</a></div>
       <hr>
-      <p>&copy; Copyright 2026, Hua Huang. ModuleViz 1.0.0 is distributed under the MIT license.</p>
+      <p>&copy; Copyright 2026, Hua Huang. ModuleViz is distributed under the MIT license.</p>
       <p>Built with R and pandoc from the package README, NEWS, and help pages.</p>
     </footer>
   </div>

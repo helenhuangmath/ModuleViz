@@ -762,6 +762,15 @@ expression falls, and in the memory- and exhaustion-induced modules
 at once instead of on RNA alone, pass <code>cluster_by = "joint"</code>;
 a module then groups genes whose expression and chromatin trajectories
 agree.</p>
+<h2 id="heatmaps-and-trajectories-on-one-page">Heatmaps and trajectories on one page</h2>
+<p><code>multi_overview()</code> shows the RNA, H3K27ac, and H3K27me3
+heatmaps next to the mean trajectories for each module.</p>
+<figure>
+<img src="../assets/figures/cd8_08_multi_overview.png"
+alt="CD8 T cell module heatmaps beside mean RNA, H3K27ac, and H3K27me3 trajectories" />
+<figcaption>CD8 T cell module heatmaps and mean trajectories.</figcaption>
+</figure>
+<p>See the <a href="../cd8.html">published data example</a> for the plotting code.</p>
 <h1 data-number="15" id="reproducing-everything"><span
 class="header-section-number">15</span> Reproducing Everything</h1>
 <p>The complete script, with 114 assertions covering data integrity,

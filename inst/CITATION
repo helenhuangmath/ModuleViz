@@ -1,7 +1,7 @@
 bibentry(
   bibtype = "Manual",
   header = "To cite ModuleViz in publications, please use:",
-  title = "ModuleViz: an R package for temporal module discovery and visualization in longitudinal omics data",
+  title = "ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs",
   author = person("Hua", "Huang"),
   year = "2026",
   note = paste("R package version", meta$Version),

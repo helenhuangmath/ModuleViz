@@ -1,4 +1,4 @@
-# ModuleViz: identification and characterization of dynamic gene regulatory programs
+# ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue)](NEWS.md)
 [![R](https://img.shields.io/badge/R-%E2%89%A5%204.3-276DC3)](DESCRIPTION)

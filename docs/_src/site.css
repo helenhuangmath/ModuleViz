@@ -77,9 +77,9 @@ article a:visited { color: var(--link-visited); }
 }
 .brand { color: #fff; font-size: 20px; font-weight: 700; }
 .brand:hover { text-decoration: none; opacity: .9; }
-.version { color: rgba(255, 255, 255, .75); font-size: 13px; margin: 2px 0 12px; }
 #search {
     width: 100%;
+    margin-top: 12px;
     padding: 7px 12px;
     border: 1px solid rgba(0, 0, 0, .25);
     border-radius: 50px;
@@ -141,7 +141,6 @@ p, ul, ol, table, pre { margin: 0 0 1.1em; }
 li > p { margin-bottom: .4em; }
 img { max-width: 100%; height: auto; }
 article p > img { display: block; margin: 0 auto; border: 1px solid var(--border); background: #fff; }
-p.badges img { display: inline; border: 0; background: none; margin: 0 2px 0 0; vertical-align: middle; }
 .ref-title { font-size: 1.15em; color: var(--muted); margin-top: -.6em; }
 code, pre {
     font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
