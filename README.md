@@ -1,74 +1,67 @@
-# ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs
+## ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs
+
+**Hua Huang**
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue)](NEWS.md)
 [![R](https://img.shields.io/badge/R-%E2%89%A5%204.3-276DC3)](DESCRIPTION)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Documentation and tutorials: <https://helenhuangmath.github.io/ModuleViz/>**
-
-[Installation](https://helenhuangmath.github.io/ModuleViz/install.html) ·
-[Tutorial](https://helenhuangmath.github.io/ModuleViz/tutorial.html) ·
-[Function guide](https://helenhuangmath.github.io/ModuleViz/functions.html) ·
-[Multi-omics](https://helenhuangmath.github.io/ModuleViz/multiomics.html) ·
-[Function reference](https://helenhuangmath.github.io/ModuleViz/reference/index.html) ·
-[Vignettes](https://helenhuangmath.github.io/ModuleViz/vignettes.html) ·
-[Changelog](NEWS.md)
-
-## Introduction
-
 **ModuleViz** is an R package designed to identify, characterize, and visualize
 dynamic gene regulatory programs from longitudinal and multi-condition omics
 data, including RNA-seq, ATAC-seq, CUT&RUN, and pseudobulk single-cell data.
 
-ModuleViz identifies coordinated molecular modules based on shared activity
-patterns across time points, differentiation stages, disease progression, or
-other user-defined biological axes. It integrates module discovery, temporal
-ordering, trajectory visualization, multi-omics characterization, and module
-coherence assessment within a unified analytical framework. By connecting
-dynamic molecular patterns with functional annotations and complementary
-epigenomic information, ModuleViz facilitates the identification of biological
-pathways and candidate transcriptional regulators underlying cellular dynamics
-and disease progression.
+[**Install**](#installation) ·
+[**Quick start**](#quick-start) ·
+[**Example results**](#example-results) ·
+[**Documentation site**](https://helenhuangmath.github.io/ModuleViz/) ·
+[**Citation**](#citation)
 
-Starting from a feature-by-sample matrix and a sample table, ModuleViz:
+<p align="center">
+  <a href="docs/assets/figures/cd8_08_multi_overview.png">
+    <img src="docs/assets/figures/cd8_08_multi_overview.png" alt="Heatmaps and mean trajectories for RNA, H3K27ac, and H3K27me3 across six RNA modules in naive, memory, and exhausted CD8 T cells" width="920">
+  </a>
+</p>
 
-- clusters features into modules and orders them from early-peaking to
-  late-peaking, with a resampling estimate of how stable each module is;
-- draws the modules as annotated heatmaps and mean-trajectory line plots;
-- aligns any number of omics layers by gene, such as RNA + ATAC + H3K27ac +
-  H3K27me3, and shows them in one shared row order;
-- tests modules for gene-set enrichment and checks their internal coherence;
-- summarises single cells (`SingleCellExperiment`, `Seurat`, or a count matrix)
-  into pseudobulk profiles for the same workflow.
+**CD8 T cell exhaustion.** `multi_overview()` displays RNA-seq and CUT&RUN
+profiles from GSE285248 and GSE285245 in a shared order across 1,414
+differentially expressed genes. The mean trajectories show H3K27ac tracking
+expression and H3K27me3 increasing in modules where expression falls.
+[Explore the published data example](https://helenhuangmath.github.io/ModuleViz/cd8.html) ·
+[View the R script](examples/example_cd8_multi_overview.R)
+
+### What you can do with ModuleViz
+
+- **Discover temporal modules.** Cluster features by shared activity patterns
+  and order modules by when they peak. Estimate module stability by resampling.
+- **Visualize module activity.** Draw annotated heatmaps and mean trajectories
+  across time, conditions, differentiation states, or disease stages.
+- **Compare omics layers.** Align RNA, ATAC, histone marks, and other layers
+  by gene and display them in a shared row order.
+- **Characterize modules.** Test for gene-set enrichment and check within-module
+  coherence.
+- **Analyze single-cell data.** Summarize a `SingleCellExperiment`, a
+  `Seurat` object, or a count matrix into pseudobulk profiles.
 
 Heatmaps are drawn with
 [ComplexHeatmap](https://bioconductor.org/packages/ComplexHeatmap/), and a
 `SummarizedExperiment` can be passed wherever a matrix and sample table are
 expected.
 
-## Example results
+### Example results
 
-RNA-seq and CUT&RUN from naive (TN), memory (TMEM) and exhausted (TEX) CD8 T
-cells (GEO GSE285248 and GSE285245). Rows are 1,414 differentially expressed
-genes in six RNA modules; H3K27ac and H3K27me3 signal at the same genes is shown
-in the same row order. The line panels give the mean z-score of each layer in
-every module: H3K27ac follows expression, and H3K27me3 is gained where
-expression falls. The figure is one call to `multi_overview()`; see the
-[published data example](https://helenhuangmath.github.io/ModuleViz/cd8.html)
-and `examples/example_cd8_multi_overview.R`.
+#### Temporal module heatmap and trajectories
 
-<img src="docs/assets/figures/cd8_08_multi_overview.png" alt="RNA, H3K27ac and H3K27me3 modules in naive, memory and exhausted CD8 T cells, with the mean trajectory of each layer" width="720">
+On the bundled example data, `longitudinal_heatmap()` groups features by when
+their modules peak. `pattern_lineplot()` shows each module's mean z-score over
+time. Follow the [core workflow tutorial](https://helenhuangmath.github.io/ModuleViz/tutorial.html).
 
-The core workflow on the bundled example data. Left: `longitudinal_heatmap()`,
-with rows split into modules ordered by the time of their peak and columns
-ordered by time within each condition. Right: `pattern_lineplot()`, the mean
-z-score trajectory of each module. See the
-[tutorial](https://helenhuangmath.github.io/ModuleViz/tutorial.html).
-
-<p>
-<img src="inst/extdata/results/01_longitudinal_clustered_heatmap.png" alt="Module heatmap of the bundled example data" width="44%">
-<img src="inst/extdata/results/02_module_line_patterns.png" alt="Mean trajectory of each module in the bundled example data" width="46%">
+<p align="center">
+  <a href="inst/extdata/results/01_longitudinal_clustered_heatmap.png"><img src="inst/extdata/results/01_longitudinal_clustered_heatmap.png" alt="Heatmap of temporal modules in the bundled example data" width="44%"></a>
+  <a href="inst/extdata/results/02_module_line_patterns.png"><img src="inst/extdata/results/02_module_line_patterns.png" alt="Mean z-score trajectories of temporal modules in the bundled example data" width="46%"></a>
 </p>
+
+<details>
+<summary><strong>Aligned multi-omics heatmaps</strong></summary>
 
 Four layers aligned by gene with `multi_heatmap()`: every row is one gene across
 RNA, ATAC, H3K27ac and H3K27me3 (simulated), in the RNA module order. See
@@ -76,13 +69,20 @@ RNA, ATAC, H3K27ac and H3K27me3 (simulated), in the RNA module order. See
 
 <img src="inst/extdata/results/06_multi_heatmap.png" alt="RNA, ATAC, H3K27ac and H3K27me3 heatmaps in one shared row order" width="640">
 
+</details>
+
+<details>
+<summary><strong>Single-cell pseudobulk heatmap</strong></summary>
+
 Single cells summarised into pseudobulk profiles per cell type, condition and
 time point with `pseudobulk_cells()`, then clustered and drawn like bulk data.
 See [single-cell data](https://helenhuangmath.github.io/ModuleViz/singlecell.html).
 
 <img src="inst/extdata/results/04_single_cell_pseudobulk_heatmap.png" alt="Module heatmap of single-cell pseudobulk profiles" width="520">
 
-## Installation
+</details>
+
+### Installation
 
 ModuleViz needs R 4.3 or later. `BiocManager` installs it from GitHub together
 with its CRAN and Bioconductor dependencies:
@@ -106,7 +106,7 @@ install.packages("SeuratObject")
 Details are in the
 [installation guide](https://helenhuangmath.github.io/ModuleViz/install.html).
 
-## Quick start
+### Quick start
 
 The bundled `heatmap_example` data has features in rows and samples in columns,
 with a sample table giving the sample ID, time, condition and replicate.
@@ -159,9 +159,9 @@ explains each step, and the
 [function guide](https://helenhuangmath.github.io/ModuleViz/functions.html) has
 a worked example for every exported function.
 
-## Documentation
+### Documentation
 
-| | |
+| Resource | What it covers |
 |---|---|
 | [Tutorial](https://helenhuangmath.github.io/ModuleViz/tutorial.html) | The core workflow on the bundled data: input, number of modules, clustering, heatmap, trajectories, tables |
 | [Function guide](https://helenhuangmath.github.io/ModuleViz/functions.html) | A worked example for every exported function |
@@ -178,37 +178,37 @@ a worked example for every exported function.
 After installation the vignettes also open from R, for example
 `vignette("ModuleViz")`.
 
-## Citation
+### Citation
 
 If you use ModuleViz in your work, please cite the software:
 
-> Huang H. ModuleViz: an R package for temporal module discovery and
-> visualization in longitudinal omics data. R package version 1.0.0 (2026).
+> Huang H. ModuleViz: Identification and Characterization of Dynamic Gene
+> Regulatory Programs. R package version 1.0.0 (2026).
 > <https://github.com/helenhuangmath/ModuleViz>
 
 ```bibtex
 @Manual{huang_moduleviz_2026,
-  title  = {ModuleViz: an R package for temporal module discovery and visualization in longitudinal omics data},
+  title  = {ModuleViz: Identification and Characterization of Dynamic Gene Regulatory Programs},
   author = {Hua Huang},
   year   = {2026},
-  note   = {R package version 1.0.0},
+  note   = {R package},
   url    = {https://github.com/helenhuangmath/ModuleViz}
 }
 ```
 
 `citation("ModuleViz")` gives the same reference from R.
 
-## Contributing
+### Contributing
 
 Bug reports, feature requests and pull requests are welcome. Please use the
 [issue tracker](https://github.com/helenhuangmath/ModuleViz/issues) for problems
 and questions.
 
-## Author
+### Author
 
 ModuleViz is developed and maintained by **Hua Huang**
 ([@helenhuangmath](https://github.com/helenhuangmath)).
 
-## Licence
+### Licence
 
 ModuleViz is released under the [MIT licence](LICENSE).
