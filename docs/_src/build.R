@@ -99,7 +99,7 @@ in_fence <- function(lines) {
     cumsum(grepl("^```", lines)) %% 2 == 1 | grepl("^```", lines)
 }
 
-readme_title <- sub("^# ", "", readLines(file.path(root, "README.md"), n = 1L))
+readme_title <- sub("^#+ ", "", readLines(file.path(root, "README.md"), n = 1L))
 
 ## Body of one "## <name>" guide section (without its heading line).
 readme_lines <- readLines(file.path(src, "pages", "guide.md"), warn = FALSE)

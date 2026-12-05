@@ -32,8 +32,6 @@ The main functions are:
 
 [See the published CD8 T cell example](cd8.html).
 
-![Longitudinal module heatmap with features grouped into temporal modules and samples ordered by time](assets/results/01_longitudinal_clustered_heatmap.png)
-
 ## Features
 
 - **Single-cell input.** `pseudobulk_cells()` summarises a
